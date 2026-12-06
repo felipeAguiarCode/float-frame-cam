@@ -1,0 +1,524 @@
+<Window x:Class="FloatFrameCam.App.Settings.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FloatFrameCam.App.Settings"
+        xmlns:settings="clr-namespace:FloatFrameCam.Core.Settings;assembly=FloatFrameCam.Core"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Float Frame Cam — Configurações" WindowStartupLocation="Manual" ResizeMode="CanResize"
+        Icon="/Resources/app.ico" Width="520" Height="710" MinWidth="350" MinHeight="330"
+        Background="{DynamicResource SettingsCanvas}" Foreground="{StaticResource TextPrimary}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" FontFamily="Segoe UI" FontSize="14"
+        PreviewKeyDown="CaptureShortcut" PreviewMouseDown="ResetSizeOnDoubleClick">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+            <DataTemplate x:Key="ShortcutRowView">
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextPrimary}"
+                               TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <Button Grid.Column="1" MinWidth="85" Content="{Binding BindingLabel}" Click="StartShortcut"
+                            Style="{StaticResource SettingsButton}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                            AutomationProperties.Name="{Binding Label}" LostKeyboardFocus="LeaveShortcut" />
+                    <Button Grid.Column="2" Content="Limpar" Margin="5,0,0,0" Click="ClearShortcut"
+                            Style="{StaticResource SettingsButton}" AutomationProperties.HelpText="Desativar este atalho" />
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+    <DockPanel x:Name="SettingsLayout" KeyboardNavigation.TabNavigation="Cycle">
+        <Border DockPanel.Dock="Top" Height="48" Padding="10,4" Background="{StaticResource SettingsRail}"
+                BorderThickness="0,0,0,1" BorderBrush="{StaticResource SettingsLine}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="102" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="102" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="BackButton" Content="‹ Ajustes" Visibility="Hidden" Click="BackToSettings"
+                        AutomationProperties.AutomationId="SettingsBackButton" HorizontalAlignment="Left"
+                        Background="Transparent" Style="{StaticResource SettingsButton}"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Image Width="22" Height="22" Source="/Resources/app.ico" Margin="0,0,6,0" />
+                    <TextBlock Text="Float Frame Cam" Foreground="{StaticResource TextPrimary}" FontSize="14"
+                               FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SettingsCaptionButton}" Click="MinimizeWindow" Tag="M1,6 H11"
+                            ToolTip="Minimizar" AutomationProperties.Name="Minimizar"
+                            AutomationProperties.AutomationId="MinimizeSettingsButton" />
+                    <Button Click="ToggleWindowMaximized" AutomationProperties.AutomationId="MaximizeSettingsButton">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SettingsCaptionButton}">
+                                <Setter Property="Tag" Value="M1,1 H11 V11 H1 Z" />
+                                <Setter Property="ToolTip" Value="Maximizar" />
+                                <Setter Property="AutomationProperties.Name" Value="Maximizar" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                 Value="Maximized">
+                                        <Setter Property="Tag" Value="M4,4 V1 H11 V8 H8 M1,4 H8 V11 H1 Z" />
+                                        <Setter Property="ToolTip" Value="Restaurar" />
+                                        <Setter Property="AutomationProperties.Name" Value="Restaurar" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Style="{StaticResource SettingsCloseButton}" Click="CloseWindow" Tag="M2,2 L10,10 M10,2 L2,10"
+                            ToolTip="Fechar" AutomationProperties.Name="Fechar"
+                            AutomationProperties.AutomationId="CloseSettingsButton" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource SettingsRail}" Padding="13,9"
+                BorderBrush="{StaticResource SettingsLine}" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Adicionar à cena" Click="AddToScene" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="AddSceneButton" Style="{StaticResource PrimarySettingsButton}" />
+                <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Notice}" Foreground="{StaticResource ErrorText}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Notice}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="SceneFeedback" Foreground="{StaticResource SettingsBlue}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <TabControl x:Name="SettingsTabs" SelectedIndex="0" Style="{StaticResource SettingsNavigation}">
+        <TabItem x:Name="HomePage" Header="Ajustes">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Configurações" Style="{StaticResource PageHeading}" />
+                    <Border Background="{StaticResource SettingsCard}" CornerRadius="13" Padding="0,3" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Button Content="Câmera" Tag="{Binding ElementName=CameraPage}" Background="#209B77"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenCameraPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="Formato" Tag="{Binding ElementName=FormatPage}" Background="#277ECA"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenFormatPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="Efeitos" Tag="{Binding ElementName=EffectsPage}" Background="#7A55BE"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenEffectsPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="3D" Tag="{Binding ElementName=PerspectivePage}" Background="#AD5679"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenPerspectivePage" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource SettingsCard}" CornerRadius="13" Padding="0,3">
+                        <StackPanel>
+                            <Button Content="Janela" Tag="{Binding ElementName=WindowPage}" Background="#506784"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenWindowPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="Cenas" Tag="{Binding ElementName=ScenesPage}" Background="#AD661F"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenScenesPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="Atalhos" Tag="{Binding ElementName=ShortcutsPage}" Background="#4259BB"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenShortcutsPage" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Câmera" x:Name="CameraPage" AutomationProperties.AutomationId="CameraTab"
+                 Tag="M1,3 H11 V13 H1 Z M11,6 L16,3 V13 L11,10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Câmera" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Dispositivo e vídeo" Style="{StaticResource CardHeading}" />
+                            <TextBlock Text="Dispositivo" Style="{StaticResource FieldLabel}" />
+                            <ComboBox AutomationProperties.Name="Dispositivo" AutomationProperties.AutomationId="CameraDeviceCombo" Style="{StaticResource SettingsPicker}"
+                                      ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}" />
+                            <TextBlock Text="Resolução do preview" Style="{StaticResource FieldLabel}" />
+                            <ComboBox AutomationProperties.Name="Resolução do preview" AutomationProperties.AutomationId="PreviewResolutionCombo" Style="{StaticResource SettingsPicker}"
+                                      ItemsSource="{Binding PreviewModes}" SelectedItem="{Binding PreviewMode}" IsEnabled="{Binding CanSetPreviewMode}" />
+                            <Border Background="{StaticResource SettingsControl}" CornerRadius="5" Padding="10,6" Margin="0,9,0,0" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding CameraStatus}" Foreground="{StaticResource SettingsBlue}" FontSize="13"
+                                           TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </Border>
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Content="Atualizar lista" Click="RefreshDevices" Style="{StaticResource SettingsButton}" Margin="0,0,6,4" />
+                                <Button Content="Tentar novamente" Click="RetryCamera" Style="{StaticResource SettingsButton}" Margin="0,0,6,4" />
+                                <Button Content="Permissões" Click="OpenPrivacy" Style="{StaticResource SettingsButton}" Margin="0,0,0,4" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Formato" x:Name="FormatPage" AutomationProperties.AutomationId="FormatTab"
+                 Tag="M2,2 H15 V15 H2 Z M2,7 H6 M7,2 V6 M11,15 V11 M15,10 H11">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Formato" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Forma do player" Style="{StaticResource CardHeading}" />
+                            <ComboBox AutomationProperties.Name="Forma do player" AutomationProperties.AutomationId="PlayerShapeCombo"
+                                      Style="{StaticResource SettingsPicker}" ItemsSource="{Binding Shapes}" SelectedItem="{Binding Shape}" />
+                            <StackPanel Margin="0,8,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Size, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Tamanho flutuante" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider x:Name="FloatingSizeSlider" AutomationProperties.Name="Tamanho flutuante" AutomationProperties.AutomationId="FloatingSizeSlider"
+                                        Value="{Binding Size}" Minimum="{x:Static settings:AppearanceSettings.MinimumSize}"
+                                        Maximum="{x:Static settings:AppearanceSettings.MaximumSize}"
+                                        ToolTip="Um duplo clique restaura o tamanho padrão." />
+                                <Button Content="Tamanho padrão" AutomationProperties.AutomationId="ResetFloatingSize"
+                                        Click="ResetSize" Style="{StaticResource SettingsButton}"
+                                        HorizontalAlignment="Left" Margin="0,6,0,0" />
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding IsCustomRectangle, Converter={StaticResource VisibleWhenTrue}}">
+                                <DockPanel Margin="0,8,0,0">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CustomWidth, StringFormat={}{0:0.#} DIP}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Largura" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Largura" AutomationProperties.AutomationId="CustomWidthSlider"
+                                        Value="{Binding CustomWidth}" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1"
+                                        Minimum="{x:Static settings:AppearanceSettings.MinimumSize}" Maximum="{x:Static settings:AppearanceSettings.MaximumSize}" />
+                                <DockPanel Margin="0,8,0,0">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CustomHeight, StringFormat={}{0:0.#} DIP}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Altura" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Altura" AutomationProperties.AutomationId="CustomHeightSlider"
+                                        Value="{Binding CustomHeight}" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1"
+                                        Minimum="{x:Static settings:AppearanceSettings.MinimumSize}" Maximum="{x:Static settings:AppearanceSettings.MaximumSize}" />
+                            </StackPanel>
+                            <TextBlock Text="Proporção" Style="{StaticResource FieldLabel}" />
+                            <ComboBox AutomationProperties.Name="Proporção" Style="{StaticResource SettingsPicker}"
+                                      ItemsSource="{Binding Aspects}" SelectedItem="{Binding Aspect}" IsEnabled="{Binding CanEditAspect}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}" IsEnabled="{Binding CanEditCorners}">
+                        <StackPanel>
+                            <TextBlock Text="Cantos da janela flutuante" Style="{StaticResource CardHeading}" />
+                            <ComboBox AutomationProperties.Name="Cantos para editar" AutomationProperties.AutomationId="CornerTargetCombo"
+                                      Style="{StaticResource SettingsPicker}" ItemsSource="{Binding CornerTargets}"
+                                      SelectedItem="{Binding SelectedCornerTarget}" />
+                            <DockPanel Margin="0,9,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding TargetRadiusLabel}" Style="{StaticResource ValueText}" />
+                                <TextBlock Text="Raio" Foreground="{StaticResource TextSecondary}" />
+                            </DockPanel>
+                            <Slider AutomationProperties.Name="Raio dos cantos" AutomationProperties.AutomationId="CornerRadiusSlider"
+                                    Value="{Binding TargetRadius}" Minimum="0" Maximum="64" SmallChange="1" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Enquadramento" Style="{StaticResource CardHeading}" />
+                            <CheckBox Content="Espelhar imagem" AutomationProperties.AutomationId="MirrorToggle" AutomationProperties.Name="Espelhar imagem" IsChecked="{Binding Mirror}" Style="{StaticResource Switch}" />
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding IsFloatingPlayer}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Zoom, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Zoom" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Zoom" Value="{Binding Zoom}" Minimum="1" Maximum="3" TickFrequency="0.05" IsSnapToTickEnabled="True" />
+                            </StackPanel>
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding PanXEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PanX, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Enquadramento horizontal" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Enquadramento horizontal" Value="{Binding PanX}" Minimum="-1" Maximum="1" />
+                            </StackPanel>
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding PanYEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PanY, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Enquadramento vertical" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Enquadramento vertical" Value="{Binding PanY}" Minimum="-1" Maximum="1" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Tela inteira" Style="{StaticResource CardHeading}" />
+                            <CheckBox Content="Câmera em tela inteira" AutomationProperties.AutomationId="FullscreenToggle"
+                                  IsChecked="{Binding Fullscreen}" Style="{StaticResource Switch}" />
+                            <TextBlock Text="Mostra o quadro completo da câmera na proporção original. Clique duas vezes no player para alternar ou pressione Esc para voltar."
+                                       Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Efeitos" x:Name="EffectsPage" AutomationProperties.AutomationId="EffectsTab"
+                 Tag="M8,1 L9.8,6.2 L15,8 L9.8,9.8 L8,15 L6.2,9.8 L1,8 L6.2,6.2 Z">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Efeitos" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Sombra" Style="{StaticResource CardHeading}" />
+                            <CheckBox Content="Ativar sombra" AutomationProperties.Name="Ativar sombra" IsChecked="{Binding ShadowEnabled}" Style="{StaticResource Switch}" />
+                            <TextBlock Text="Cor da sombra" Style="{StaticResource FieldLabel}" />
+                            <local:ColorInput AutomationProperties.Name="Cor da sombra" Color="{Binding ShadowColor, Mode=TwoWay}" IsEnabled="{Binding ShadowEnabled}" />
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding ShadowEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShadowOpacity, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Intensidade da sombra" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Intensidade da sombra" Value="{Binding ShadowOpacity}" Minimum="0" Maximum="1" />
+                            </StackPanel>
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding ShadowEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShadowBlur, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Desfoque da sombra" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Desfoque da sombra" Value="{Binding ShadowBlur}" Minimum="0" Maximum="48" />
+                            </StackPanel>
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding ShadowEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShadowOffsetX, StringFormat={}{0:0} DIP}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Posição horizontal" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Posição horizontal da sombra" AutomationProperties.AutomationId="ShadowOffsetXSlider"
+                                        Value="{Binding ShadowOffsetX}" Minimum="-64" Maximum="64" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" />
+                            </StackPanel>
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding ShadowEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShadowOffsetY, StringFormat={}{0:0} DIP}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Posição vertical" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Posição vertical da sombra" AutomationProperties.AutomationId="ShadowOffsetYSlider"
+                                        Value="{Binding ShadowOffsetY}" Minimum="-64" Maximum="64" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Borda e neon" Style="{StaticResource CardHeading}" />
+                            <CheckBox Content="Ativar borda" AutomationProperties.Name="Ativar borda" IsChecked="{Binding BorderEnabled}" Style="{StaticResource Switch}" />
+                            <TextBlock Text="Cor da borda" Style="{StaticResource FieldLabel}" />
+                            <local:ColorInput AutomationProperties.Name="Cor da borda" Color="{Binding BorderColor, Mode=TwoWay}" IsEnabled="{Binding BorderEnabled}" />
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding BorderEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding BorderThickness, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Espessura da borda" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Espessura da borda" Value="{Binding BorderThickness}" Minimum="1" Maximum="12" />
+                            </StackPanel>
+                            <CheckBox Content="Ativar neon" AutomationProperties.Name="Ativar neon" IsChecked="{Binding NeonEnabled}" Style="{StaticResource Switch}" IsEnabled="{Binding BorderEnabled}" />
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding NeonControlsEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding NeonOpacity, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Intensidade do neon" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Intensidade do neon" Value="{Binding NeonOpacity}" Minimum="0" Maximum="1" />
+                            </StackPanel>
+                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding NeonControlsEnabled}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding NeonBlur, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Raio do neon" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Raio do neon" Value="{Binding NeonBlur}" Minimum="0" Maximum="48" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+                <TabItem x:Name="PerspectivePage" Header="3D" AutomationProperties.AutomationId="PerspectiveTab"
+                 Tag="M1,4 L15,1 V12 L1,15 Z M1,4 L6,6 L15,1 M6,6 V13.8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Perspectiva 3D" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <CheckBox Content="Ativar efeito 3D" AutomationProperties.AutomationId="PerspectiveToggle"
+                                      IsChecked="{Binding PerspectiveEnabled}" Style="{StaticResource Switch}" />
+                            <TextBlock Text="A perspectiva inclina a janela flutuante junto com a borda e os efeitos."
+                                       Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}" IsEnabled="{Binding PerspectiveEnabled}">
+                        <StackPanel>
+                            <TextBlock Text="Inclinação e profundidade" Style="{StaticResource CardHeading}" />
+                            <StackPanel Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PerspectiveYaw, StringFormat={}{0:0.##}°}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Inclinação horizontal" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Inclinação horizontal" AutomationProperties.AutomationId="PerspectiveYawSlider"
+                                        Minimum="-55" Maximum="55" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding PerspectiveYaw}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PerspectivePitch, StringFormat={}{0:0.##}°}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Inclinação vertical" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Inclinação vertical" AutomationProperties.AutomationId="PerspectivePitchSlider"
+                                        Minimum="-45" Maximum="45" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding PerspectivePitch}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PerspectiveRoll, StringFormat={}{0:0.##}°}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Rotação" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Rotação" AutomationProperties.AutomationId="PerspectiveRollSlider"
+                                        Minimum="-45" Maximum="45" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding PerspectiveRoll}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PerspectiveStrength, StringFormat={}{0:0.##}}"
+                                               Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Profundidade" Foreground="{StaticResource TextSecondary}" />
+                                </DockPanel>
+                                <Slider AutomationProperties.Name="Profundidade" AutomationProperties.AutomationId="PerspectiveStrengthSlider"
+                                        Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding PerspectiveStrength}" />
+                            </StackPanel>
+                            <Button Content="Restaurar ângulos" Click="ResetPerspective" HorizontalAlignment="Left"
+                                    Style="{StaticResource SettingsButton}" Margin="0,10,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Janela" x:Name="WindowPage" AutomationProperties.AutomationId="WindowTab"
+                 Tag="M1,2 H15 V14 H1 Z M1,5 H15">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Janela" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Comportamento" Style="{StaticResource CardHeading}" />
+                            <CheckBox Content="Sempre no topo" AutomationProperties.Name="Sempre no topo" IsChecked="{Binding AlwaysOnTop}" Style="{StaticResource Switch}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Aparência padrão" Style="{StaticResource CardHeading}" />
+                            <Button Content="Restaurar padrões de aparência" Click="ResetAppearance" Style="{StaticResource SettingsButton}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Cenas" x:Name="ScenesPage" AutomationProperties.AutomationId="ScenesTab"
+                 Tag="M8,1 L15,5 L8,9 L1,5 Z M1,8 L8,12 L15,8 M1,11 L8,15 L15,11">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Cenas" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Cenas salvas" Style="{StaticResource CardHeading}" />
+                            <TextBlock Text="Use Adicionar à cena para salvar os ajustes atuais em um perfil." Foreground="{StaticResource TextSecondary}"
+                                       TextWrapping="Wrap" Margin="0,0,0,9" />
+                            <ListBox ItemsSource="{Binding Scenes}" SelectedItem="{Binding SelectedScene}"
+                                     DisplayMemberPath="Name" Background="{StaticResource SettingsControl}" BorderBrush="{StaticResource SettingsLine}"
+                                     Foreground="{StaticResource TextPrimary}" ItemContainerStyle="{StaticResource SettingsSceneOption}"
+                                     AutomationProperties.Name="Cenas salvas" AutomationProperties.AutomationId="SceneList"
+                                     MinHeight="38" MaxHeight="280" />
+                            <WrapPanel Margin="0,10,0,0" IsEnabled="{Binding HasScenes}">
+                                <Button Content="Aplicar cena" AutomationProperties.AutomationId="ApplySceneButton" Click="ApplySelectedScene"
+                                        Style="{StaticResource PrimarySettingsButton}" Margin="0,0,6,4" />
+                                <Button Content="Atualizar com ajustes atuais" Click="UpdateSelectedScene" Style="{StaticResource SettingsButton}" Margin="0,0,6,4" />
+                                <Button Content="Renomear" Click="RenameSelectedScene" Style="{StaticResource SettingsButton}" Margin="0,0,6,4" />
+                                <Button Content="Excluir" Click="DeleteSelectedScene" Style="{StaticResource SettingsButton}" Margin="0,0,0,4" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Atalhos das cenas" Style="{StaticResource CardHeading}" />
+                            <TextBlock Text="Associe uma combinação a cada cena na aba Atalhos." Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Atalhos" x:Name="ShortcutsPage" AutomationProperties.AutomationId="ShortcutsTab"
+                 Tag="M1,3 H15 V13 H1 Z M3,6 H5 M7,6 H9 M11,6 H13 M4,9 H12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Atalhos" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Atalhos do player" Style="{StaticResource CardHeading}" />
+                        <TextBlock x:Name="ShortcutPrompt" AutomationProperties.AutomationId="ShortcutFeedback"
+                                   Text="Com o player em foco, use as combinações abaixo." Margin="0,0,0,7"
+                                       Foreground="{StaticResource SettingsBlue}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <ItemsControl ItemsSource="{Binding PlayerShortcuts}" ItemTemplate="{StaticResource ShortcutRowView}" />
+                            <TextBlock Text="Redimensionar com a roda" Style="{StaticResource FieldLabel}" />
+                            <ComboBox AutomationProperties.Name="Redimensionar com a roda" AutomationProperties.AutomationId="WheelShortcutCombo" Style="{StaticResource SettingsPicker}"
+                                      ItemsSource="{Binding ResizeShortcuts}" SelectedItem="{Binding ResizeBinding}" />
+                            <Button Content="Restaurar atalhos do player" Click="RestoreShortcuts" Style="{StaticResource SettingsButton}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Atalhos das cenas" Style="{StaticResource CardHeading}" />
+                            <TextBlock Text="Crie uma cena para associar um atalho." Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasScenes}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding SceneShortcuts}" ItemTemplate="{StaticResource ShortcutRowView}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Navegação por teclado" Style="{StaticResource CardHeading}" />
+                            <DockPanel Margin="0,5,0,6">
+                                <TextBlock DockPanel.Dock="Right" Text="Shift + F10 / Menu" Style="{StaticResource Keycap}" />
+                                <TextBlock Text="Abrir menu do player" TextWrapping="Wrap" Margin="0,0,6,0" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="Esc" Style="{StaticResource Keycap}" />
+                                <TextBlock Text="Fechar menu ou sair da tela inteira" TextWrapping="Wrap" Margin="0,0,6,0" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

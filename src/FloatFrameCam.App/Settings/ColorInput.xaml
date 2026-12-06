@@ -1,0 +1,16 @@
+<UserControl x:Class="FloatFrameCam.App.Settings.ColorInput"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <DockPanel LastChildFill="False">
+            <Border x:Name="Swatch" Width="24" Height="24" Margin="0,0,8,0" CornerRadius="4"
+                    BorderBrush="{StaticResource Divider}" BorderThickness="1" />
+            <TextBox x:Name="Hex" Width="94" MaxLength="7" TextChanged="ValidateColor"
+                     Style="{DynamicResource SettingsTextInput}"
+                     AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Button Content="Escolher…" Margin="8,0,0,0" Click="PickColor" Style="{DynamicResource SettingsButton}" />
+        </DockPanel>
+        <TextBlock x:Name="Error" Text="Informe uma cor como #52C6A2." Foreground="{StaticResource ErrorText}"
+                   Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" FontSize="12" />
+    </StackPanel>
+</UserControl>

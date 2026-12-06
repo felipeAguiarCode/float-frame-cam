@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22621.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>FloatFrameCam</AssemblyName>
+    <RootNamespace>FloatFrameCam.App</RootNamespace>
+    <Product>Float Frame Cam</Product>
+    <Title>Float Frame Cam</Title>
+    <Version>0.1.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <ApplicationIcon Condition="Exists('Resources/app.ico')">Resources/app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FloatFrameCam.Core/FloatFrameCam.Core.csproj" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" GeneratePathProperty="true" />
+    <Resource Include="Resources/app.ico" Condition="Exists('Resources/app.ico')" />
+  </ItemGroup>
+  <Target Name="IncludeDependencyLicenses" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <_PublishedRuntimeLicensePack Include="@(ResolvedRuntimePack)"
+        Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App' Or '%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.WindowsDesktop.App'" />
+      <ResolvedFileToPublish Include="$(PkgCommunityToolkit_Mvvm)/License.md" RelativePath="licenses/CommunityToolkit.Mvvm/License.md" />
+      <ResolvedFileToPublish Include="$(PkgCommunityToolkit_Mvvm)/ThirdPartyNotices.txt" RelativePath="licenses/CommunityToolkit.Mvvm/ThirdPartyNotices.txt" />
+      <ResolvedFileToPublish Include="%(_PublishedRuntimeLicensePack.PackageDirectory)/LICENSE.TXT"
+                             RelativePath="licenses/%(_PublishedRuntimeLicensePack.FrameworkName)/LICENSE.TXT"
+                             Condition="Exists('%(_PublishedRuntimeLicensePack.PackageDirectory)/LICENSE.TXT')" />
+      <ResolvedFileToPublish Include="%(_PublishedRuntimeLicensePack.PackageDirectory)/LICENSE"
+                             RelativePath="licenses/%(_PublishedRuntimeLicensePack.FrameworkName)/LICENSE"
+                             Condition="Exists('%(_PublishedRuntimeLicensePack.PackageDirectory)/LICENSE')" />
+      <ResolvedFileToPublish Include="%(_PublishedRuntimeLicensePack.PackageDirectory)/THIRD-PARTY-NOTICES.TXT"
+                             RelativePath="licenses/%(_PublishedRuntimeLicensePack.FrameworkName)/THIRD-PARTY-NOTICES.TXT"
+                             Condition="Exists('%(_PublishedRuntimeLicensePack.PackageDirectory)/THIRD-PARTY-NOTICES.TXT')" />
+    </ItemGroup>
+  </Target>
+</Project>

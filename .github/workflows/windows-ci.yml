@@ -1,0 +1,40 @@
+name: Windows CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build, test and package
+        shell: pwsh
+        run: ./scripts/publish.ps1 -CollectCoverage
+      - name: Portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: FloatFrameCam-win-x64
+          path: dist/FloatFrameCam-win-x64.zip
+          if-no-files-found: error
+      - name: Installer
+        if: ${{ hashFiles('dist/FloatFrameCam-Setup.exe') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: FloatFrameCam-Setup
+          path: dist/FloatFrameCam-Setup.exe
+          if-no-files-found: error
+      - name: Core coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-coverage
+          path: tests/**/TestResults/**/coverage.cobertura.xml
+          if-no-files-found: error

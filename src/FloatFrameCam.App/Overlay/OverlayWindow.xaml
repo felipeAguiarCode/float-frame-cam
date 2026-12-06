@@ -1,0 +1,51 @@
+<Window x:Class="FloatFrameCam.App.Overlay.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Float Frame Cam" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False" ShowActivated="False"
+        ResizeMode="NoResize" SizeToContent="Manual"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid x:Name="CompositionRoot">
+        <Canvas x:Name="FlatSurface">
+            <Canvas x:Name="Surface">
+            <Path x:Name="Shadow" IsHitTestVisible="False" />
+            <Path x:Name="Neon" IsHitTestVisible="False" />
+            <Grid x:Name="Body" Background="#15171A" Focusable="True"
+                  AutomationProperties.Name="Player da câmera"
+                  PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="ContinueDrag"
+                  PreviewMouseLeftButtonUp="EndDrag" LostMouseCapture="LoseDrag"
+                  PreviewKeyDown="HandleKeys" PreviewMouseWheel="ResizeWithWheel">
+                <Canvas ClipToBounds="True" IsHitTestVisible="False">
+                    <Image x:Name="VideoImage" Stretch="Fill" RenderTransformOrigin="0.5,0.5" />
+                </Canvas>
+                <StackPanel x:Name="Placeholder" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Margin="14,0" MaxWidth="240">
+                    <Viewbox Width="22" Height="18" Margin="0,0,0,8" IsHitTestVisible="False">
+                        <Path Data="M1,4 H15 V16 H1 Z M15,8 L21,4 V16 L15,12"
+                              Stroke="#AEB4BC" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                    </Viewbox>
+                    <TextBlock x:Name="Message" TextAlignment="Center" TextWrapping="Wrap"
+                               Foreground="#F4F5F6" FontSize="12" />
+                    <Button x:Name="Recovery" Margin="0,8,0,0" HorizontalAlignment="Center"
+                            Padding="7,3" Click="Recover" />
+                    <Button x:Name="Privacy" Margin="0,5,0,0" HorizontalAlignment="Center"
+                            Padding="7,3" Content="Permissões" Click="OpenPrivacy" ToolTip="Abrir configurações de privacidade" />
+                </StackPanel>
+                <Path x:Name="BorderStroke" HorizontalAlignment="Left" VerticalAlignment="Top"
+                      IsHitTestVisible="False" />
+                <Grid.ContextMenu>
+                    <ContextMenu x:Name="Actions" Opened="UpdateMenu" PreviewKeyDown="CloseWithEscape">
+                        <MenuItem x:Name="SettingsAction" Header="Configurações" Click="OpenSettings" />
+                        <MenuItem x:Name="PauseAction" Click="TogglePause" />
+                        <MenuItem x:Name="TopAction" Header="Sempre no topo" IsCheckable="True" Click="ToggleTop" />
+                        <MenuItem x:Name="FullscreenAction" Header="Câmera em tela inteira" IsCheckable="True" Click="ToggleFullscreen" />
+                        <MenuItem x:Name="HideAction" Header="Ocultar player" Click="HidePlayer" />
+                        <Separator />
+                        <MenuItem Header="Sair" Click="ExitApp" />
+                    </ContextMenu>
+                </Grid.ContextMenu>
+            </Grid>
+            </Canvas>
+        </Canvas>
+    </Grid>
+</Window>

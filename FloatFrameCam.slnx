@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/FloatFrameCam.Core/FloatFrameCam.Core.csproj" />
+  <Project Path="src/FloatFrameCam.App/FloatFrameCam.App.csproj" />
+  <Project Path="tests/FloatFrameCam.Tests/FloatFrameCam.Tests.csproj" />
+</Solution>
