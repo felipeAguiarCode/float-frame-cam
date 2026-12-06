@@ -1,16 +1,28 @@
-# Float Frame Cam
+<div align="center">
+  <img src="https://raw.githubusercontent.com/felipeAguiarCode/float-frame-cam/main/src/FloatFrameCam.App/Resources/app-icon.png" width="96" height="96" alt="Ícone do Float Frame Cam">
+  <h1>Float Frame Cam</h1>
+  <p><strong>Webcam flutuante para Windows 11 x64</strong></p>
+  <p>Mantenha sua câmera visível sobre outros aplicativos durante aulas, chamadas e apresentações.</p>
+  <p>
+    <a href="https://github.com/felipeAguiarCode/float-frame-cam/releases/latest/download/FloatFrameCam-Setup.exe">
+      <img src="https://img.shields.io/badge/Baixar%20para%20Windows-Instalador-087E84?style=for-the-badge" alt="Baixar para Windows">
+    </a>
+  </p>
+  <p>
+    <a href="https://github.com/felipeAguiarCode/float-frame-cam/releases/latest/download/FloatFrameCam-win-x64.zip">Versão portátil (ZIP)</a>
+    · <a href="https://github.com/felipeAguiarCode/float-frame-cam/releases">Todas as versões</a>
+  </p>
 
-Sua webcam em uma janela flutuante no Windows 11 x64. Use em aulas, chamadas e apresentações.
+  <h2>Recursos</h2>
+  <p><strong>Janela flutuante e tela cheia</strong><br>
+  Arraste a câmera para onde quiser. Dê um duplo clique para exibir o quadro completo ou voltar à posição anterior.</p>
+  <p><strong>Câmera e aparência</strong><br>
+  Escolha a webcam e a resolução. Ajuste o formato, os cantos, a borda, a sombra e a perspectiva 3D.</p>
+  <p><strong>Cenas e atalhos</strong><br>
+  Salve combinações de câmera e aparência e aplique cada cena com um atalho.</p>
 
-[![Baixar para Windows](https://img.shields.io/badge/Baixar%20para%20Windows-Instalador-087E84?style=for-the-badge)](https://github.com/felipeAguiarCode/float-frame-cam/releases/latest/download/FloatFrameCam-Setup.exe)
-
-[Versão portátil (ZIP)](https://github.com/felipeAguiarCode/float-frame-cam/releases/latest/download/FloatFrameCam-win-x64.zip) · [Ver versões](https://github.com/felipeAguiarCode/float-frame-cam/releases)
-
-## Como usar
-
-1. Execute o instalador e abra **Float Frame Cam**. Se baixou o ZIP, extraia a pasta inteira e abra `FloatFrameCam.exe`.
-2. Clique com o botão direito no player para abrir **Configurações**, escolher a câmera e ajustar resolução, formato e efeitos.
-3. Arraste a janela para posicioná-la. Dê um duplo clique para alternar entre tela cheia e a janela flutuante.
-4. Use **Adicionar à cena** para salvar os ajustes. Em **Atalhos**, escolha uma tecla para aplicar a cena.
-
-A webcam funciona offline. O Windows pode mostrar um aviso do SmartScreen porque o instalador ainda não tem assinatura digital.
+  <h2>Primeiros passos</h2>
+  <p>Instale e abra o Float Frame Cam. Clique com o botão direito na imagem para abrir <strong>Configurações</strong>.<br>
+  Na versão portátil, extraia todo o ZIP antes de abrir <code>FloatFrameCam.exe</code>.</p>
+  <p><sub>O app funciona offline. O Windows pode mostrar um aviso do SmartScreen porque o instalador ainda não tem assinatura digital.</sub></p>
+</div>
