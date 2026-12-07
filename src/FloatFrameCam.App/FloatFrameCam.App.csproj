@@ -11,7 +11,7 @@
     <RootNamespace>FloatFrameCam.App</RootNamespace>
     <Product>Float Frame Cam</Product>
     <Title>Float Frame Cam</Title>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <ApplicationIcon Condition="Exists('Resources/app.ico')">Resources/app.ico</ApplicationIcon>

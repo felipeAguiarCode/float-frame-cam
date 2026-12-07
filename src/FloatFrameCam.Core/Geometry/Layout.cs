@@ -10,6 +10,9 @@ public readonly record struct RectD(double X, double Y, double Width, double Hei
     public double Bottom => Y + Height;
     public PointD Center => new(X + Width / 2, Y + Height / 2);
     public bool Contains(PointD p) => p.X >= X && p.X < Right && p.Y >= Y && p.Y < Bottom;
+    public RectD Interpolate(RectD target, double progress) => new(
+        double.Lerp(X, target.X, progress), double.Lerp(Y, target.Y, progress),
+        double.Lerp(Width, target.Width, progress), double.Lerp(Height, target.Height, progress));
 }
 
 public sealed record ShapeLayout(SizeD Body, CornerRadii Corners, double EffectMargin)

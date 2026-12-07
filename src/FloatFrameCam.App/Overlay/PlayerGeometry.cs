@@ -7,14 +7,21 @@ namespace FloatFrameCam.App.Overlay;
 
 internal static class PlayerGeometry
 {
-    public static Geometry Create(SizeD body, CornerRadii corners, CameraShape shape)
+    public static Geometry Create(SizeD body, CornerRadii corners, CameraShape shape, double fullness = 0)
     {
         var rect = new Rect(0, 0, body.Width, body.Height);
+        var shapeAmount = 1 - fullness;
+        var quarter = .25 * shapeAmount;
         Geometry geometry = shape switch
         {
-            CameraShape.Circle or CameraShape.Oval => new EllipseGeometry(rect),
-            CameraShape.Hexagon => CreatePolygon(body, [new(.25,0), new(.75,0), new(1,.5), new(.75,1), new(.25,1), new(0,.5)]),
-            CameraShape.Diamond => CreatePolygon(body, [new(.5,0), new(1,.5), new(.5,1), new(0,.5)]),
+            CameraShape.Circle or CameraShape.Oval when fullness == 0 => new EllipseGeometry(rect),
+            CameraShape.Circle or CameraShape.Oval => new RectangleGeometry(rect,
+                body.Width * shapeAmount / 2, body.Height * shapeAmount / 2),
+            CameraShape.Hexagon => CreatePolygon(body,
+                [new(quarter, 0), new(1 - quarter, 0), new(1, .5), new(1 - quarter, 1), new(quarter, 1), new(0, .5)]),
+            CameraShape.Diamond => CreatePolygon(body,
+                [new(quarter, quarter), new(.5, 0), new(1 - quarter, quarter), new(1, .5),
+                    new(1 - quarter, 1 - quarter), new(.5, 1), new(quarter, 1 - quarter), new(0, .5)]),
             _ when corners == CornerRadii.Uniform(corners.TopLeft) => new RectangleGeometry(rect, corners.TopLeft, corners.TopLeft),
             _ => CreateRoundedPath(body, corners)
         };

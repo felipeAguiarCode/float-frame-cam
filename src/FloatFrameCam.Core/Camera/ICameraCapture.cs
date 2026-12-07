@@ -19,8 +19,9 @@ public interface ICameraCapture : IAsyncDisposable
 {
     Task<IReadOnlyList<CameraDevice>> GetDevicesAsync(CancellationToken cancellationToken);
 
-    // The session owns native resources until StopAsync completes. onFrame takes ownership.
-    Task StartAsync(string deviceKey, PreviewResolution previewResolution, Action<CameraFrame> onFrame,
+    // The session owns native resources until StopAsync completes. The frame callback owns each delivered frame.
+    // readPreviewResolution may be called on the reader thread for each frame.
+    Task StartAsync(string deviceKey, Func<PreviewResolution> readPreviewResolution, Action<CameraFrame> onFrame,
         Action<CameraFailure> onFault, CancellationToken cancellationToken);
 
     Task StopAsync();

@@ -1,5 +1,5 @@
 #define AppTitle "Float Frame Cam"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #ifndef PortableDir
   #error "Compile com scripts/publish.ps1 ou forneça /DPortableDir."
 #endif
@@ -8,6 +8,7 @@
 AppId={{42DF44AA-CEAE-40C9-967C-0A44B45EA83F}
 AppName={#AppTitle}
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}
 AppPublisher=Float Frame Cam
 DefaultDirName={localappdata}\Programs\FloatFrameCam
 DefaultGroupName={#AppTitle}

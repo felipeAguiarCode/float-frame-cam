@@ -1,4 +1,4 @@
-# Verificação do Float Frame Cam 0.1.0
+# Verificação do Float Frame Cam
 
 ## Ambiente
 
@@ -10,13 +10,17 @@ Windows 11 Pro x64, build 26300. SDK .NET 10.0.303 e runtime publicado .NET 10.0
 |---|---|---|
 | Spike WPF/WinRT | O reader apresentou 140 frames de 1920 × 1080 em um recorte circular transparente. Primeiro frame em 1,275 s e encerramento do reader bem-sucedido. | PASS |
 | Restore e build | Restore bloqueado pelos lock files, build Release sem avisos nem erros. O publish usou restore win-x64 self-contained em modo bloqueado. | PASS |
-| Testes do Core | 87 testes passaram em xUnit. Cobertura de 630/663 linhas (95,02%) e 82,46% de ramos. Os testes incluem ajuste uniforme e espelhamento em tela inteira, dimensões independentes do Retângulo customizado, margem da sombra deslocada, cenas e persistência. | PASS |
+| Testes do Core | 99 testes passaram em xUnit. Cobertura de 699/733 linhas (95,36%) e 84,31% de ramos. Os testes incluem exportação e leitura do perfil completo, rejeição de JSON inválido e de esquema futuro, adaptação para a câmera local e preservação da pausa. | PASS |
 | Configurações, ensaio anterior | Windows UI Automation navegou pelas sete páginas da lista de ajustes em um perfil isolado, selecionou Quadrado e Hexágono, alterou os raios, restaurou 320 DIP pelo botão e pelo duplo clique e ligou, ajustou e desligou a perspectiva 3D. | PASS |
+| Importar e exportar | Um ensaio WPF com perfil isolado confirmou a última opção dos Ajustes e usou os seletores nativos para salvar e abrir o JSON. Conferiu confirmação, cancelamento, aplicação e gravação, pausa preservada, rejeição de JSON inválido, arquivo protegido e falha de escrita sem alterar o perfil ativo. | PASS |
 | Barra de Configurações e contraste | Em perfil isolado, a janela respondeu ao teste de área de título do Windows. A automação acionou minimizar, maximizar, restaurar e fechar. O conteúdo maximizado respeitou a barra de tarefas no monitor a 150%. Foram conferidas as cores de 139 textos visíveis entre a página inicial e as sete seções, além dos campos de texto e do nome de uma cena quando selecionada. | PASS |
 | Formato e Efeitos | Um ensaio WPF com perfil isolado abriu a lista de formas com o mouse, selecionou Retângulo customizado e alterou largura e altura independentemente. Confirmou o reset do tamanho por duplo clique, o ajuste do slider por seta, o espelhamento editável em tela inteira e os dois sliders de posição da sombra. | PASS |
 | Cenas e atalhos | Criadas cenas pelo botão do rodapé das abas Câmera e Formato. F9 foi gravado na aba Atalhos, persistiu no JSON isolado e aplicou a cena de tela inteira no player em foco. A cena flutuante restaurou o tamanho e a posição. A pausa permanecia ativa e o log registrou zero aberturas da câmera. | PASS |
 | Tela inteira, dimensionamento e entrada | Um ensaio com eventos de mouse roteados no WPF confirmou que o duplo clique alterna nos dois sentidos. No monitor 1920 × 1200 a 150%, o player voltou ao mesmo retângulo físico, tamanho e recorte flutuantes. O ensaio incluiu clique simples e saída com Esc. Em ensaio anterior, um quadro sintético confirmou faixas pretas, quadro completo e troca de orientação ao alterar Espelhar imagem. | PASS |
-| Tela inteira, USB Video | Em um perfil isolado, a captura real entregou 1280 × 720 no modo flutuante, 1920 × 1080 em tela inteira e voltou a 1280 × 720 ao sair dela. O perfil manteve 3D, espelho, zoom e reenquadramento para o modo flutuante. | PASS |
+| Tela inteira, USB Video, ensaio anterior | Em um perfil isolado na versão anterior, a captura real entregou 1280 × 720 no modo flutuante, 1920 × 1080 em tela inteira e voltou a 1280 × 720 ao sair dela. O perfil manteve 3D, espelho, zoom e reenquadramento para o modo flutuante. | PASS para resoluções e perfil |
+| Transição em tela inteira | Os ensaios WPF com um quadro sintético em memória observaram de 11 a 13 tamanhos intermediários na expansão e de 12 a 17 na redução, mantendo a imagem, a proporção e o espelhamento. A janela restaurou o círculo e a posição física com o perfil 3D ativo. Inverter a transição em andamento manteve a posição intermediária. | PASS |
+| Continuidade da captura em tela inteira | A Integrated Webcam entregou 1280 × 720, 1920 × 1080 e 1280 × 720 pelo mesmo reader. O log registrou uma única negociação de formato. A captura só foi liberada quando o ensaio acionou a pausa. | PASS |
+| Fidelidade de cor | Um quadro BGRA com largura ímpar e um quadro sintético com redução bilinear passaram pelo adaptador WinRT e pelo presenter WPF. A leitura da imagem em memória conferiu os valores B, G e R de todos os pixels esperados. | PASS |
 | Cantos e perspectiva no renderizador | A leitura de pixels do WPF confirmou o recorte individual no quadrado e a diferença de altura entre os lados projetados em 3D. Ao desligar a perspectiva, o player voltou a renderizar o quadro plano. O ensaio usou imagens sintéticas em memória. | PASS |
 | Posição da sombra no renderizador | Uma leitura de pixels WPF confirmou a sombra deslocada para a direita e para cima, com o contorno do player preservado. | PASS |
 | Execução publicada | `dist/FloatFrameCam.exe` abriu em Windows com webcam real. A segunda execução encerrou com código 0 e manteve o primeiro processo. | PASS |
@@ -46,6 +50,21 @@ O arquivo Cobertura é gerado em `tests/FloatFrameCam.Tests/TestResults/`. O log
 
 ## Medições de preview
 
+### Comparação de memória na mesma webcam
+
+Um ensaio por versão em Windows 11, com a Integrated Webcam, perfil isolado, mesma resolução e janela a 0% de opacidade para coletar em segundo plano. O processo iniciou em 720p, alternou para 1080p em tela inteira, retornou a 720p e pausou. Cada execução coletou 30 s na primeira fase, 14 s em tela inteira, 14 s após o retorno e 5 s em pausa, depois dos respectivos períodos de aquecimento. A tabela mostra as medianas amostradas em MiB.
+
+| Fase | Memória residente antes | Memória residente depois | Memória privada antes | Memória privada depois |
+|---|---:|---:|---:|---:|
+| Flutuante (720p) | 188,8 | 179,3 | 100,3 | 89,7 |
+| Tela inteira (1080p) | 275,7 | 254,9 | 178,6 | 156,5 |
+| Retorno a 720p | 219,1 | 193,9 | 128,7 | 102,8 |
+| Pausa | 206,8 | 181,0 | 115,6 | 89,8 |
+
+A webcam entregou 20,02 FPS no intervalo completo de captura em ambas as execuções. As taxas de apresentação por fase ficaram entre 19,99 e 20,04 FPS. A nova versão negociou uma sessão e liberou o reader ao pausar. A comparação cobre execuções curtas numa única máquina. O protocolo de 30 min permanece pendente.
+
+### Ensaios anteriores
+
 | Amostra | Observado | Situação |
 |---|---|---|
 | 1080p local, 62 s de amostragem do processo | Formato negociado de 1920 × 1080 a 30 FPS. Primeiro frame em 1,159 s e apresentação de 1.279 frames a 20,03 FPS no total da sessão. CPU média de 3,41% da capacidade total. Working set de 308,5 a 319,9 MiB após usar Configurações. | PASS para CPU nessa amostra. FAIL para a meta de 180 MB nessa amostra. |
@@ -71,6 +90,7 @@ O arquivo Cobertura é gerado em `tests/FloatFrameCam.Tests/TestResults/`. O log
 | AC-20 | O player apresentou vídeo enquanto outro processo com leitor WinRT compartilhado mantinha a webcam ativa. | PASS para compartilhamento com a fonte testada |
 | AC-24, AC-25 | Conferidos o conteúdo do ZIP, metadados, lançamento do player publicado, atalho, instalação local por usuário e desinstalação preservando settings. Repetir em Windows limpo sem SDK, como usuário padrão. | PASS local. BLOCKED para ensaio em Windows limpo |
 | AC-26, AC-27 | No Windows, o duplo clique alternou entre tela inteira e a janela flutuante, e Esc também restaurou a janela. Verificados espelhamento do quadro completo e dimensões independentes do Retângulo customizado. Persistência das dimensões e ajuste da proporção ao monitor foram verificados no Core. | PASS |
+| AC-28 | Exportação e importação executadas pelos seletores do Windows com um perfil isolado. Confirmadas a aplicação, a persistência, a pausa atual e a rejeição de arquivo inválido. | PASS |
 
 ### Testes manuais de desempenho e compatibilidade
 

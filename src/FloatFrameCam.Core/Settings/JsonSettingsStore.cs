@@ -29,6 +29,8 @@ public sealed class JsonSettingsStore(string path) : ISettingsStore
     private readonly string _path = Path.GetFullPath(path);
     private readonly SemaphoreSlim _writes = new(1);
 
+    public string FilePath => _path;
+
     public async Task<SettingsLoadResult> LoadAsync(CancellationToken cancellationToken)
     {
         try
@@ -36,13 +38,10 @@ public sealed class JsonSettingsStore(string path) : ISettingsStore
             await using var stream = File.OpenRead(_path);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
             var reader = new SettingsReader(document.RootElement);
-            if (reader.Read<int>("schemaVersion", 1) > 1)
+            if (reader.Read("schemaVersion", AppSettings.CurrentSchemaVersion) > AppSettings.CurrentSchemaVersion)
                 return SafeDefaults(SettingsLoadStatus.FutureVersion, canOverwrite: false);
 
-            var loaded = reader.ReadSettings();
-            var validated = SettingsValidator.Validate(loaded);
-            return new(validated, reader.Adjusted || validated != loaded
-                ? SettingsLoadStatus.Adjusted : SettingsLoadStatus.Ready);
+            return ReadSettings(reader);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -73,6 +72,36 @@ public sealed class JsonSettingsStore(string path) : ISettingsStore
         {
             return SafeDefaults(SettingsLoadStatus.Unreadable, canOverwrite: false);
         }
+    }
+
+    public static async Task<AppSettings> ReadImportAsync(string path, CancellationToken cancellationToken)
+    {
+        await using var stream = File.OpenRead(path);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        var root = document.RootElement;
+        var reader = new SettingsReader(root);
+        if (!root.TryGetProperty("schemaVersion", out var schema) || schema.ValueKind != JsonValueKind.Number ||
+            !schema.TryGetInt32(out var version) || version < 1)
+            throw new JsonException("Expected a settings schema version.");
+        if (version > AppSettings.CurrentSchemaVersion)
+            throw new NotSupportedException("The settings file uses a newer schema version.");
+        if (!HasObject("appearance") || !HasObject("camera") || !HasObject("window"))
+            throw new JsonException("Expected appearance, camera and window settings.");
+
+        var result = ReadSettings(reader);
+        if (result.Status != SettingsLoadStatus.Ready)
+            throw new JsonException("The file contains invalid settings.");
+        return result.Settings;
+
+        bool HasObject(string name) => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Object;
+    }
+
+    private static SettingsLoadResult ReadSettings(SettingsReader reader)
+    {
+        var loaded = reader.ReadSettings();
+        var validated = SettingsValidator.Validate(loaded);
+        return new(validated, reader.Adjusted || validated != loaded
+            ? SettingsLoadStatus.Adjusted : SettingsLoadStatus.Ready);
     }
 
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken)

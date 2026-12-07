@@ -124,6 +124,22 @@ public sealed class LayoutTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(0.35)]
+    [InlineData(1)]
+    public void Interpolate_WhenSwitchingDisplayModes_ShouldPreserveVideoAspect(double progress)
+    {
+        var source = new SizeD(1920, 1080);
+        var floating = VideoCrop.Calculate(source, new SizeD(240, 320), new CameraSettings(Zoom: 1.8, PanX: .4));
+        var fullscreen = VideoCrop.FitFrame(source, new SizeD(1920, 1200), mirror: true);
+
+        var bounds = floating.Destination.Interpolate(fullscreen.Destination, progress);
+
+        Assert.Equal(source.Width / source.Height, bounds.Width / bounds.Height, 10);
+        Assert.Equal((1 - progress) * floating.Destination.X + progress * fullscreen.Destination.X, bounds.X, 10);
+    }
+
+    [Theory]
     [InlineData(-1, -1, 0, 0)]
     [InlineData(0, 0, -405.5555555556, -62.5)]
     [InlineData(5, 9, -811.1111111111, -125)]

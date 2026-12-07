@@ -7,7 +7,7 @@ public partial class App
     private void ToggleFullscreen()
     {
         var saved = _settings.Value.Window;
-        var position = saved.Fullscreen ? saved.Position : _placement.SnapshotPosition();
+        var position = saved.Fullscreen || _placement.IsTransitioning ? saved.Position : _placement.SnapshotPosition();
         _settings.Update(s => s with { Window = saved with { Position = position, Fullscreen = !saved.Fullscreen } });
     }
 
@@ -16,7 +16,7 @@ public partial class App
     private void SaveScene(PlayerScene scene)
     {
         var value = _settings.Value;
-        var location = value.Window.Fullscreen ? value.Window.Position : _placement.SnapshotPosition();
+        var location = value.Window.Fullscreen || _placement.IsTransitioning ? value.Window.Position : _placement.SnapshotPosition();
         var snapshot = scene.Snapshot(value with { Window = value.Window with { Position = location } }, _camera.ResolvedDeviceKey);
         _settingsModel.SaveScene(snapshot);
     }

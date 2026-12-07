@@ -16,10 +16,11 @@ internal sealed class WinRtCameraCapture(LocalLog log) : ICameraCapture
     private TypedFrameHandler? _handler;
     private MediaCaptureFailedEventHandler? _failed;
 
-    private sealed class TypedFrameHandler(PreviewResolution previewResolution,
+    private sealed class TypedFrameHandler(Func<PreviewResolution> readPreviewResolution,
         Action<CameraFrame> onFrame, Action<CameraFailure> onFault)
     {
         private readonly object _gate = new();
+        private readonly CameraFramePool _frames = new();
         private bool _stopped;
         private long _firstFrame;
         private long _lastFrame;
@@ -44,7 +45,7 @@ internal sealed class WinRtCameraCapture(LocalLog log) : ICameraCapture
 
                 using var converted = bitmap.BitmapPixelFormat == BitmapPixelFormat.Bgra8
                     ? null : SoftwareBitmap.Convert(bitmap, BitmapPixelFormat.Bgra8);
-                onFrame(BitmapCopy.Copy(converted ?? bitmap, previewResolution));
+                onFrame(BitmapCopy.Copy(converted ?? bitmap, readPreviewResolution(), _frames));
                 _lastFrame = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (_convertedFrames++ == 0)
                     _firstFrame = _lastFrame;
@@ -62,7 +63,10 @@ internal sealed class WinRtCameraCapture(LocalLog log) : ICameraCapture
         public void Stop()
         {
             lock (_gate)
+            {
                 _stopped = true;
+                _frames.Dispose();
+            }
         }
 
         public string? Summary()
@@ -97,7 +101,7 @@ internal sealed class WinRtCameraCapture(LocalLog log) : ICameraCapture
         }
     }
 
-    public async Task StartAsync(string deviceKey, PreviewResolution previewResolution, Action<CameraFrame> onFrame,
+    public async Task StartAsync(string deviceKey, Func<PreviewResolution> readPreviewResolution, Action<CameraFrame> onFrame,
         Action<CameraFailure> onFault, CancellationToken cancellationToken)
     {
         try
@@ -119,8 +123,8 @@ internal sealed class WinRtCameraCapture(LocalLog log) : ICameraCapture
             cancellationToken.ThrowIfCancellationRequested();
 
             var frameSource = _capture.FrameSources[source.Info.Id];
-            _handler = new TypedFrameHandler(previewResolution, onFrame, onFault);
-            _reader = await StartReaderAsync(_capture, frameSource, previewResolution, _handler, cancellationToken);
+            _handler = new TypedFrameHandler(readPreviewResolution, onFrame, onFault);
+            _reader = await StartReaderAsync(_capture, frameSource, _handler, cancellationToken);
 
             var format = frameSource.CurrentFormat;
             var rate = format.FrameRate;
@@ -153,9 +157,9 @@ internal sealed class WinRtCameraCapture(LocalLog log) : ICameraCapture
             }
             finally
             {
+                handler?.Stop();
                 if (reader is not null)
                 {
-                    handler?.Stop();
                     if (handler is not null)
                         reader.FrameArrived -= handler.OnFrame;
                     await reader.StopAsync();
@@ -173,33 +177,10 @@ internal sealed class WinRtCameraCapture(LocalLog log) : ICameraCapture
 
     public async ValueTask DisposeAsync() => await StopAsync();
 
-    private async Task<MediaFrameReader> StartReaderAsync(MediaCapture capture,
-        MediaFrameSource source, PreviewResolution previewResolution, TypedFrameHandler handler,
+    private static async Task<MediaFrameReader> StartReaderAsync(MediaCapture capture,
+        MediaFrameSource source, TypedFrameHandler handler,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (previewResolution != PreviewResolution.Automatic)
-        {
-            try
-            {
-                var format = source.CurrentFormat.VideoFormat;
-                var native = new FrameSize((int)format.Width, (int)format.Height);
-                var output = native.FitPreview(previewResolution);
-                if (output != native)
-                {
-                    var size = new BitmapSize { Width = (uint)output.Width, Height = (uint)output.Height };
-                    var scaledReader = await capture.CreateFrameReaderAsync(source, MediaEncodingSubtypes.Argb32, size);
-                    var activeReader = await StartAttemptAsync(scaledReader, handler, cancellationToken);
-                    log.Write("INFO", "PreviewReaderSize", metrics: $"{output.Width}x{output.Height}");
-                    return activeReader;
-                }
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                log.Write("WARN", "PreviewSoftwareScaling", ex.HResult);
-            }
-        }
-
         cancellationToken.ThrowIfCancellationRequested();
         try
         {

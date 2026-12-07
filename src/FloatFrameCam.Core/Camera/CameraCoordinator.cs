@@ -7,10 +7,17 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
 {
     private sealed class Session : IDisposable
     {
+        private int _previewResolution;
         internal readonly LatestFrame Frames = new();
         internal CameraFailure? Fault;
         internal long? LastFrameTime;
         internal bool ReaderStarted;
+
+        internal PreviewResolution Resolution
+        {
+            get => (PreviewResolution)Volatile.Read(ref _previewResolution);
+            set => Volatile.Write(ref _previewResolution, (int)value);
+        }
 
         public void Dispose() => Frames.Dispose();
     }
@@ -33,6 +40,7 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
     public CameraState State { get; private set; }
     public bool CaptureRequested => _visible && !_paused && !_locked && !_suspended && !_exiting;
     public string? ActiveDeviceKey { get; private set; }
+    public string? AutomaticDeviceKey => _automaticKey;
     public string? ResolvedDeviceKey => _chosenKey ?? _automaticKey;
     public event Action? Changed;
     public event Action<CameraFailure>? Failure;
@@ -83,13 +91,14 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
     public Task SelectAsync(string? key, ImmutableDictionary<string, PreviewResolution>? resolutions = null,
         bool? nativePreview = null)
     {
-        var effectiveKey = key ?? _automaticKey;
-        var previousMode = ResolutionFor(effectiveKey, _resolutions, _nativePreview);
         _resolutions = resolutions ?? _resolutions;
         _nativePreview = nativePreview ?? _nativePreview;
-        var modeChanged = previousMode != ResolutionFor(effectiveKey, _resolutions, _nativePreview);
-        if (_chosenKey == key && !modeChanged)
+        if (_chosenKey == key)
+        {
+            if (_session is { } session)
+                session.Resolution = ResolutionFor(ActiveDeviceKey);
             return Task.CompletedTask;
+        }
         _chosenKey = key;
         return ReconcileAsync();
     }
@@ -170,11 +179,11 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
                 if (!devices.Any(device => device.Key == key))
                     throw new CameraFailure(CameraState.Disconnected, "SelectedSourceMissing");
 
-                var session = new Session();
+                var session = new Session { Resolution = ResolutionFor(key) };
                 _session = session;
                 ActiveDeviceKey = key;
                 _hasCapture = true;
-                await capture.StartAsync(key, ResolutionFor(key, _resolutions, _nativePreview), session.Frames.Offer,
+                await capture.StartAsync(key, () => session.Resolution, session.Frames.Offer,
                     fault => Interlocked.CompareExchange(ref session.Fault, fault, null), token);
                 token.ThrowIfCancellationRequested();
                 session.LastFrameTime ??= _clock.GetTimestamp();
@@ -206,8 +215,8 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
         }
     }
 
-    private static PreviewResolution ResolutionFor(string? key, ImmutableDictionary<string, PreviewResolution> modes, bool native) =>
-        native || key is null ? PreviewResolution.Automatic : modes.GetValueOrDefault(key);
+    private PreviewResolution ResolutionFor(string? key) =>
+        _nativePreview || key is null ? PreviewResolution.Automatic : _resolutions.GetValueOrDefault(key);
 
     private async Task StopCaptureAsync()
     {

@@ -80,10 +80,11 @@ Não implementar gravador de vídeo/áudio, captura de tela, streaming, câmera 
 | FR-22 | Atalhos locais configuráveis para ações do player e cenas. Shift+F10, tecla de menu e Escape são fixos. Ctrl+roda redimensiona o player por padrão. | MUST |
 | FR-23 | Exibir resolução negociada e estado da câmera, apenas nas configurações. | SHOULD |
 | FR-24 | Salvar e aplicar cenas com fonte, resolução, enquadramento, aparência e janela. Disponibilizar a ação de salvar em todas as abas. Aplicar uma cena preserva a pausa e a visibilidade atuais. | MUST |
-| FR-25 | Alternar entre tela inteira e modo flutuante com duplo clique esquerdo no player. Ocupar o monitor e exibir o quadro completo da fonte na proporção e resolução negociadas, respeitando Espelhar imagem, com faixas pretas quando necessário. Suspender zoom, pan, forma e efeitos até voltar ao modo flutuante. | MUST |
+| FR-25 | Alternar entre tela inteira e modo flutuante com duplo clique esquerdo no player. Animar a expansão e a redução da mesma imagem ao vivo, mantendo a sessão de captura. Em tela inteira, ocupar o monitor e exibir o quadro completo da fonte na proporção e resolução negociadas, respeitando Espelhar imagem, com faixas pretas quando necessário. Suspender zoom, pan, forma e efeitos até voltar ao modo flutuante. | MUST |
 | FR-26 | Permitir editar o raio de todos os cantos, de um lado ou de um canto individualmente no retângulo e no quadrado. | MUST |
 | FR-27 | Oferecer perspectiva 3D opcional no player flutuante, com inclinação, rotação e profundidade persistentes por cena. | MUST |
 | FR-28 | Oferecer seleção de forma em uma lista suspensa. O Retângulo customizado permite ajustar altura e largura de forma independente. | MUST |
+| FR-29 | Exportar as configurações em JSON e importar um arquivo válido mediante confirmação. Incluir aparência, câmera, janela, cenas e atalhos. Preservar a pausa da máquina que recebe o arquivo. | MUST |
 
 ## 3. UX and Interaction Design
 
@@ -124,7 +125,9 @@ Rótulos finais devem usar acentuação em pt-BR. A opção Sempre no topo usa c
 
 ### 3.4 Settings layout
 
-Janela inicialmente com 520 × 710 DIP, adaptada à área útil, com rolagem quando necessário. A página inicial agrupa Câmera, Formato, Efeitos, 3D, Janela, Cenas e Atalhos. Cada página tem navegação de volta para a lista. O rodapé oferece Adicionar à cena.
+Janela inicialmente com 520 × 710 DIP, adaptada à área útil, com rolagem quando necessário. A página inicial agrupa Câmera, Formato, Efeitos, 3D, Janela, Cenas, Atalhos e Importar e exportar. Cada página tem navegação de volta para a lista. O rodapé oferece Adicionar à cena.
+
+Importar e exportar usa os seletores de arquivos do Windows. A importação valida o JSON antes de pedir a substituição dos ajustes. A configuração só é aplicada após gravar o perfil local. Quando uma câmera indicada no arquivo estiver ausente, a importação usa a preferência local para essa câmera. A janela reaproveita a área útil local se o monitor registrado no arquivo estiver ausente.
 
 A barra superior substitui a moldura do sistema e oferece controles de minimizar, maximizar, restaurar e fechar. A janela pode ser movida pela barra e redimensionada pelas bordas.
 
@@ -168,6 +171,8 @@ Estados de foco, hover, pressed, disabled e checked explícitos; contraste WCAG 
 No modo flutuante, o vídeo preenche a área da forma preservando a proporção e usa recorte por geometria. Espelho, zoom digital e pan são aplicados ao vídeo dentro da região válida. Quando forma ou tamanho mudam, preservar o centro do conteúdo quando possível e ajustar ao monitor. Alterações de aparência dispensam novo início da captura.
 
 Em tela inteira, a janela cobre o monitor. O vídeo usa a resolução da fonte negociada pelo Windows, com escala uniforme para exibir o quadro inteiro e faixas pretas quando as proporções diferem. Espelhar imagem se aplica aos dois modos. A tela inteira suspende zoom, pan, recorte por forma, borda, sombra, neon e perspectiva 3D. Ao sair, os ajustes da janela flutuante voltam.
+
+A transição anima durante 280 ms a posição, a escala do quadro e o recorte da mesma superfície de vídeo. Os efeitos e a perspectiva acompanham a transição. A câmera segue entregando frames pelo mesmo reader nativo. A qualidade nativa permanece durante a transição e a resolução flutuante volta ao concluir a redução. O app aplica a resolução durante a cópia do frame e segue a preferência de animações do Windows.
 
 Ordem visual, de trás para frente:
 
@@ -449,9 +454,9 @@ Se a prova falhar por limitação reproduzível de driver/API, primeiro diagnost
 2. Para primeira execução com chave nula e sem pausa, escolher a primeira fonte compatível em ordenação determinística. Se chave explícita previamente salva não existir, manter preferência, apresentar erro e pedir nova escolha; não ligar outra câmera sem escolha do usuário. Após seleção explícita, persistir chave e iniciar apenas se player visível e não pausado.
 3. Inicializar `MediaCapture` com `SourceGroup`, `MemoryPreference=Cpu`, `StreamingCaptureMode=Video`, `SharingMode=SharedReadOnly`; iniciar primeira inicialização na thread STA/UI conforme requisitos WinRT, usar `await` sem bloquear Dispatcher. SharedReadOnly é preferência para coexistência, não garantia; não chamar `SetFormatAsync` nesse modo. Não pedir microfone. Se a sessão não puder compartilhar, informar indisponibilidade; não tomar controle exclusivo silenciosamente.
 4. Obter fonte real em `MediaCapture.FrameSources` pelo ID escolhido. Criar `MediaFrameReader`, preferir saída compatível BGRA8 quando disponível; usar `Realtime` acquisition mode. Verificar retorno `StartAsync()`; somente marcar `Running` após primeiro frame válido. Tempo inicial de espera: 5 s após início bem-sucedido como alvo de watchdog, com erro acionável se não chegar frame. Inicializações WinRT demoradas precisam ter cancelamento lógico/geração, limpeza posterior e UI responsiva; não assumir que cancelar Task interrompe a operação nativa instantaneamente.
-5. No `FrameArrived`, obter `TryAcquireLatestFrame()`, descartar null, converter `SoftwareBitmap` para BGRA8 quando preciso e copiar dados com stride real. Não manter referência a buffers após liberar o frame. Produzir buffer próprio (preferir pool/lease), liberar `MediaFrameReference`, `SoftwareBitmap` e temporários conforme propriedade real documentada. Não vazar objetos WinRT ou deixar frames retidos. Testar stride/padding e mudança de dimensão.
+5. No `FrameArrived`, obter `TryAcquireLatestFrame()`, descartar null, converter `SoftwareBitmap` para BGRA8 quando preciso e copiar os canais B, G e R com o stride real. O leitor mantém um buffer reutilizável com o tamanho exato da saída atual e o libera ao parar. Liberar `MediaFrameReference`, `SoftwareBitmap` e temporários conforme propriedade real documentada. Testar stride e mudança de dimensão.
 6. Transferir apenas o frame mais recente ao presenter, usando slot único thread-safe. Substituir libera o anterior; agendar no máximo uma operação de pintura pendente no Dispatcher; frame obsoleto nunca bloqueia produtor. Throttle de apresentação até 30 FPS usando relógio monotônico, descartando excedentes; não acumular fila. Se for necessário copiar/converter para descarte, otimizar o ponto de drop antes da conversão desde que preserve lifecycle seguro.
-7. `WriteableBitmap` no Dispatcher, preferir `PixelFormats.Bgr32` com layout de bytes B,G,R,X/alpha ignorado (imagem opaca); validar compatibilidade do buffer, stride e tamanho. Não usar `Pbgra32` com alpha não inicializado. Recriar bitmap só quando dimensões/formato efetivo mudarem. Usar `WritePixels` ou Lock/AddDirtyRect/Unlock com `finally`, sem criar `BitmapImage` ou stream JPEG por frame.
+7. Usar `WriteableBitmap` no Dispatcher com `PixelFormats.Bgr24` para a imagem opaca da câmera. Validar a compatibilidade do buffer, do stride e do tamanho. Recriar o bitmap quando as dimensões mudarem e usar `WritePixels` para atualizar a mesma superfície. [Formato Bgr24 no WPF](https://learn.microsoft.com/en-us/dotnet/api/system.windows.media.pixelformats.bgr24?view=windowsdesktop-10.0)
 8. `MediaCapture.Failed`, falhas do reader, desconexão (watcher quando apropriado) ou ausência prolongada de novos frames (watchdog de 5 s enquanto ativo) devem limpar a UI, interromper captura e sinalizar estado recuperável. Evitar retry infinito; botão Tentar novamente e reenumerar ao abrir configurações. Não ligar dispositivo alternativo silenciosamente.
 9. Trocar de câmera: invalidar geração, parar sessão antiga, liberar recursos, abrir a nova; caso falhe, exibir erro da fonte escolhida, sem retomar antiga automaticamente. Mudança visual não passa por esse fluxo.
 10. Parar: impedir novos frames e callbacks antigos, remover handlers, aguardar/parar reader, descartar slot/presenter, descartar reader e MediaCapture; limpar imagem. `StopAsync` idempotente, serializado. Não executar `Dispose` concorrentemente com inicialização que ainda use o objeto; coordenar ownership e conclusão tardia.
@@ -581,8 +586,9 @@ Meta de cobertura >=80% de linhas em FloatFrameCam.Core; ramos relevantes de lif
 | AC-23 | Ao abrir menu por Shift+F10, ações podem ser selecionadas por teclado; Escape fecha. | FR-22 |
 | AC-24 | Após publicação bem-sucedida, `dist/FloatFrameCam.exe` e `dist/FloatFrameCam-win-x64.zip` existem na raiz de distribuição; ZIP contém EXE e todas as dependências, sem arquivos de build antigos ou pacotes recursivos. | Section 11 |
 | AC-25 | A aplicação publicada, o título e os atalhos usam Float Frame Cam; o instalador, quando compilado, está em `dist/FloatFrameCam-Setup.exe`; configurações continuam fora de `dist/`. | Sections 5/11 |
-| AC-26 | O duplo clique esquerdo abre a tela inteira no modo flutuante e restaura a janela anterior em tela inteira. Esc também restaura a janela. Espelhar imagem alterna a orientação horizontal em tela inteira, preservando o quadro completo. | FR-25 |
+| AC-26 | O duplo clique esquerdo alterna entre tela inteira e janela flutuante com transição contínua e uma única sessão de captura. Esc também restaura a janela. Espelhar imagem alterna a orientação horizontal em tela inteira, preservando o quadro completo. | FR-25 |
 | AC-27 | A lista de formas oferece Retângulo customizado. Mudar apenas largura ou altura altera a dimensão selecionada, e ambas persistem ao reabrir as configurações. | FR-28 |
+| AC-28 | Exportar um perfil com cenas e atalhos e importar o JSON após confirmação. Conferir o perfil aplicado, a pausa preservada e a persistência. Um JSON inválido deve preservar o perfil atual e o arquivo selecionado. | FR-29 |
 
 ### 10.3 Windows manual validation matrix
 

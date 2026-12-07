@@ -4,6 +4,7 @@ using System.Windows;
 using FloatFrameCam.App.Settings;
 using FloatFrameCam.App.Windows;
 using FloatFrameCam.Core.Camera;
+using FloatFrameCam.Core.Settings;
 using Microsoft.Win32;
 
 namespace FloatFrameCam.App;
@@ -55,11 +56,24 @@ public partial class App
         window.ResetRequested += () => Run(_settings.ResetAsync);
         window.SceneSaveRequested += SaveScene;
         window.SceneApplyRequested += ApplyScene;
+        window.ImportSettingsRequested += ImportSettingsAsync;
         window.Closed += (_, _) => _settingsWindow = null;
         _placement.PositionSettings(window);
         window.Show();
         window.Activate();
         Run(RefreshDevicesAsync);
+    }
+
+    private async Task<bool> ImportSettingsAsync(AppSettings imported)
+    {
+        IReadOnlyList<CameraDevice> devices = [];
+        try { devices = await _capture.GetDevicesAsync(CancellationToken.None); }
+        catch (CameraFailure ex) { _log.Write("WARN", ex.Operation, ex.Code); }
+
+        var current = _settings.Value;
+        var automaticKey = _camera.AutomaticDeviceKey ?? devices.FirstOrDefault()?.Key;
+        var adapted = SettingsTransfer.ForImport(imported, current, devices.Select(device => device.Key).ToHashSet(), automaticKey);
+        return await _settings.ImportAsync(adapted, CancellationToken.None);
     }
 
     private async Task RefreshDevicesAsync()

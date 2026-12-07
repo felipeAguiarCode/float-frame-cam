@@ -4,6 +4,7 @@ namespace FloatFrameCam.App.Windows;
 
 internal sealed class LocalLog(string folder)
 {
+    private static readonly string ProductVersion = typeof(LocalLog).Assembly.GetName().Version!.ToString(3);
     private readonly string _path = Path.Combine(folder, "app.log");
     private bool _available = true;
 
@@ -22,7 +23,7 @@ internal sealed class LocalLog(string folder)
                 File.Move(_path, _path + ".1", overwrite: true);
             }
             var line = string.Create(CultureInfo.InvariantCulture,
-                $"{DateTimeOffset.UtcNow:O} {level} v0.1.0 {operation} {code:X8} {metrics}");
+                $"{DateTimeOffset.UtcNow:O} {level} v{ProductVersion} {operation} {code:X8} {metrics}");
             File.AppendAllText(_path, line + Environment.NewLine);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

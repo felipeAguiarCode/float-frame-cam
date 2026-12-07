@@ -19,7 +19,7 @@ public readonly record struct FrameSize(int Width, int Height)
         if (height <= 0 || height >= Height || Width <= 0)
             return this;
 
-        // Prefer an even width for Media Foundation transforms, without enlarging the source.
+        // Keep an even preview width without enlarging the source.
         var width = (int)Math.Round((double)Width * height / Height / 2) * 2;
         return new FrameSize(Math.Clamp(width, Math.Min(2, Width), Width), height);
     }

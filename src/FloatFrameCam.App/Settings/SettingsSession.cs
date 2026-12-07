@@ -43,6 +43,40 @@ internal sealed class SettingsSession
     public event Action<AppSettings, bool>? Changed;
     public event Action? NoticeChanged;
 
+    public Task ExportAsync(string path, CancellationToken cancellationToken)
+    {
+        var destination = new JsonSettingsStore(path);
+        if (_store is JsonSettingsStore local && string.Equals(local.FilePath, destination.FilePath, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Choose a different path from the active settings file.");
+        return destination.SaveAsync(Value, cancellationToken);
+    }
+
+    public async Task<bool> ImportAsync(AppSettings imported, CancellationToken cancellationToken)
+    {
+        await _save.WaitAsync(cancellationToken);
+        try
+        {
+            if (!_canOverwrite)
+                return false;
+
+            var snapshot = imported with { Privacy = Value.Privacy };
+            await _store.SaveAsync(snapshot, cancellationToken);
+
+            var previous = Value;
+            Value = snapshot with { Privacy = previous.Privacy };
+            _dirty = Value != snapshot;
+            _loadNotice = null;
+            _saveNotice = null;
+            _timer.Stop();
+            if (_dirty)
+                _timer.Start();
+            Changed?.Invoke(previous, true);
+            NoticeChanged?.Invoke();
+            return true;
+        }
+        finally { _save.Release(); }
+    }
+
     public void Update(Func<AppSettings, AppSettings> change, bool debounce = true, bool restorePlacement = false)
     {
         var updated = SettingsValidator.Validate(change(Value));

@@ -194,7 +194,7 @@ public sealed class CameraCoordinatorTests
     }
 
     [Fact]
-    public async Task SelectAsync_WhenPreviewModeChanges_ShouldRestartOnlyAffectedCamera()
+    public async Task SelectAsync_WhenPreviewModeChanges_ShouldReuseReaderUntilDeviceChanges()
     {
         var capture = new Capture();
         await using var camera = new CameraCoordinator(capture);
@@ -203,12 +203,14 @@ public sealed class CameraCoordinatorTests
 
         var otherChanged = initial.Add("B", PreviewResolution.P720);
         await camera.SelectAsync(null, otherChanged);
+        Assert.Equal(PreviewResolution.P1080, capture.CurrentPreviewMode);
         await camera.SelectAsync(null, otherChanged.SetItem("A", PreviewResolution.P480));
+        Assert.Equal(PreviewResolution.P480, capture.CurrentPreviewMode);
         await camera.SelectAsync("B");
 
-        Assert.Equal(["A", "A", "B"], capture.Started);
-        Assert.Equal([PreviewResolution.P1080, PreviewResolution.P480, PreviewResolution.P720], capture.PreviewModes);
-        Assert.Equal(2, capture.Stops);
+        Assert.Equal(["A", "B"], capture.Started);
+        Assert.Equal([PreviewResolution.P1080, PreviewResolution.P720], capture.PreviewModes);
+        Assert.Equal(1, capture.Stops);
     }
 
     [Fact]
@@ -228,20 +230,36 @@ public sealed class CameraCoordinatorTests
     }
 
     [Fact]
-    public async Task SelectAsync_WhenFullscreenRequestsNativePreview_ShouldRestoreTheSavedModeOnExit()
+    public async Task SelectAsync_WhenFullscreenToggles_ShouldKeepDeliveringFromTheSameSession()
     {
         var capture = new Capture();
         await using var camera = new CameraCoordinator(capture);
         var modes = ImmutableDictionary<string, PreviewResolution>.Empty.Add("A", PreviewResolution.P720);
         await camera.InitializeAsync("A", paused: false, resolutions: modes);
+        capture.Emit();
+        using var first = await camera.PollAsync();
+        var handler = capture.OnFrame;
+        var changes = new List<CameraState>();
+        camera.Changed += () => changes.Add(camera.State);
 
         await camera.SelectAsync("A", nativePreview: true);
+        Assert.Equal(PreviewResolution.Automatic, capture.CurrentPreviewMode);
+        capture.Emit();
+        using var second = await camera.PollAsync();
         await camera.SelectAsync("A", modes.SetItem("A", PreviewResolution.P480), nativePreview: true);
+        Assert.Equal(PreviewResolution.Automatic, capture.CurrentPreviewMode);
         await camera.SelectAsync("A", nativePreview: false);
+        capture.Emit();
+        using var third = await camera.PollAsync();
 
-        Assert.Equal(["A", "A", "A"], capture.Started);
-        Assert.Equal([PreviewResolution.P720, PreviewResolution.Automatic, PreviewResolution.P480], capture.PreviewModes);
-        Assert.Equal(2, capture.Stops);
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.NotNull(third);
+        Assert.Equal(["A"], capture.Started);
+        Assert.Same(handler, capture.OnFrame);
+        Assert.Equal(PreviewResolution.P480, capture.CurrentPreviewMode);
+        Assert.Equal(0, capture.Stops);
+        Assert.Empty(changes);
     }
 
     [Fact]
@@ -257,9 +275,33 @@ public sealed class CameraCoordinatorTests
 
         Assert.Throws<ObjectDisposedException>(() => old.Pixels);
         Assert.Same(recent, delivered);
-        Assert.Equal(16, delivered!.Stride);
-        Assert.Equal(64, delivered.Length);
+        Assert.Equal(12, delivered!.Stride);
+        Assert.Equal(48, delivered.Length);
         Assert.Null(mailbox.Take());
+    }
+
+    [Fact]
+    public void CameraFramePool_ShouldReuseOnlyTheCurrentFrameSize()
+    {
+        using var pool = new CameraFramePool();
+        using var first = new CameraFrame(4, 4, pool);
+        var pixels = first.Pixels;
+        first.Dispose();
+        using var sameSize = new CameraFrame(4, 4, pool);
+
+        Assert.Same(pixels, sameSize.Pixels);
+
+        using var resized = new CameraFrame(8, 4, pool);
+        var resizedPixels = resized.Pixels;
+        sameSize.Dispose();
+        resized.Dispose();
+        using var latest = new CameraFrame(8, 4, pool);
+
+        Assert.Same(resizedPixels, latest.Pixels);
+        Assert.Equal(96, latest.Pixels.Length);
+        pool.Dispose();
+        latest.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => new CameraFrame(8, 4, pool));
     }
 
     private sealed class Clock : TimeProvider
@@ -275,6 +317,8 @@ public sealed class CameraCoordinatorTests
         public TaskCompletionSource? Blocked { get; init; }
         public List<string> Started { get; } = [];
         public List<PreviewResolution> PreviewModes { get; } = [];
+        private Func<PreviewResolution>? _readPreviewResolution;
+        public PreviewResolution CurrentPreviewMode => _readPreviewResolution!();
         public int Stops { get; private set; }
         public bool Disposed { get; private set; }
         public Action<CameraFrame>? OnFrame { get; private set; }
@@ -283,11 +327,12 @@ public sealed class CameraCoordinatorTests
         public Task<IReadOnlyList<CameraDevice>> GetDevicesAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Devices);
 
-        public Task StartAsync(string deviceKey, PreviewResolution previewResolution, Action<CameraFrame> onFrame,
+        public Task StartAsync(string deviceKey, Func<PreviewResolution> readPreviewResolution, Action<CameraFrame> onFrame,
             Action<CameraFailure> onFault, CancellationToken cancellationToken)
         {
             Started.Add(deviceKey);
-            PreviewModes.Add(previewResolution);
+            _readPreviewResolution = readPreviewResolution;
+            PreviewModes.Add(readPreviewResolution());
             OnFrame = onFrame;
             OnFault = onFault;
             return Blocked?.Task ?? Task.CompletedTask;

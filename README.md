@@ -15,7 +15,7 @@
 
   <h2>Recursos</h2>
   <p><strong>Janela flutuante e tela cheia</strong><br>
-  Arraste a câmera para onde quiser. Dê um duplo clique para exibir o quadro completo ou voltar à posição anterior.</p>
+  Arraste a câmera para onde quiser. Dê um duplo clique para expandir a imagem ou voltar à posição anterior sem interromper a captura.</p>
   <p><strong>Câmera e aparência</strong><br>
   Escolha a webcam e a resolução. Ajuste o formato, os cantos, a borda, a sombra e a perspectiva 3D.</p>
   <p><strong>Cenas e atalhos</strong><br>
@@ -24,5 +24,6 @@
   <h2>Primeiros passos</h2>
   <p>Instale e abra o Float Frame Cam. Clique com o botão direito na imagem para abrir <strong>Configurações</strong>.<br>
   Na versão portátil, extraia todo o ZIP antes de abrir <code>FloatFrameCam.exe</code>.</p>
+  <p>Em <strong>Importar e exportar</strong>, salve seus ajustes, cenas e atalhos em um JSON para compartilhar.</p>
   <p><sub>O app funciona offline. O Windows pode mostrar um aviso do SmartScreen porque o instalador ainda não tem assinatura digital.</sub></p>
 </div>

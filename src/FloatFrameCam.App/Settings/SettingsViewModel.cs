@@ -32,6 +32,8 @@ internal sealed class SettingsViewModel : ObservableObject, IDisposable
 
     private AppSettings Value => _session.Value;
     public string Notice => _session.Notice;
+    public Task ExportAsync(string path) => _session.ExportAsync(path, CancellationToken.None);
+
     public event Action? FullscreenRequested;
     public bool Fullscreen
     {

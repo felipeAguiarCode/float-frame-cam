@@ -53,6 +53,7 @@ public partial class App : Application
             _camera.Failure += failure => _log.Write("WARN", failure.Operation, failure.Code);
             _overlay = new OverlayWindow();
             _placement = new OverlayPlacement(_overlay);
+            _placement.TransitionCompleted += () => Run(UpdateCaptureSelectionAsync);
             MainWindow = _overlay;
             WireOverlay();
 
@@ -100,7 +101,7 @@ public partial class App : Application
         _overlay.DragCompleted += RepositionAfterMove;
         _overlay.DpiChanged += (_, _) => PostToUi(() =>
         {
-            if (!_overlay.IsDragging && _visible)
+            if (!_overlay.IsDragging && !_placement.IsTransitioning && _visible)
             {
                 if (_settings.Value.Window.Fullscreen)
                     _placement.Restore(_settings.Value.Appearance, _settings.Value.Window);
@@ -124,8 +125,12 @@ public partial class App : Application
         var value = _settings.Value;
         var fullscreenChanged = previous.Window.Fullscreen != value.Window.Fullscreen;
         if (fullscreenChanged)
+        {
             _overlay.CancelDrag();
-        if (restorePlacement || fullscreenChanged || (value.Window.Fullscreen && previous.Appearance != value.Appearance))
+            _placement.Animate(value.Appearance, value.Window);
+        }
+        else if (restorePlacement ||
+            ((value.Window.Fullscreen || _placement.IsTransitioning) && previous.Appearance != value.Appearance))
             _placement.Restore(value.Appearance, value.Window);
         else if (previous.Appearance != value.Appearance)
             RepositionAfterMove();
@@ -136,7 +141,14 @@ public partial class App : Application
             UpdateWindowPreferences();
         if (fullscreenChanged || previous.Camera.DeviceKey != value.Camera.DeviceKey ||
             previous.Camera.PreviewResolutions != value.Camera.PreviewResolutions)
-            Run(() => _camera.SelectAsync(value.Camera.DeviceKey, value.Camera.PreviewResolutions, value.Window.Fullscreen));
+            Run(UpdateCaptureSelectionAsync);
+    }
+
+    private Task UpdateCaptureSelectionAsync()
+    {
+        var value = _settings.Value;
+        var useNativePreview = value.Window.Fullscreen || _placement.IsTransitioning;
+        return _camera.SelectAsync(value.Camera.DeviceKey, value.Camera.PreviewResolutions, useNativePreview);
     }
 
     private void RepositionAfterMove()
@@ -151,7 +163,7 @@ public partial class App : Application
     {
         var value = _settings.Value;
         _overlay.AlwaysOnTopPreference = value.Window.AlwaysOnTop;
-        _overlay.Topmost = value.Window.AlwaysOnTop || value.Window.Fullscreen;
+        _overlay.Topmost = value.Window.AlwaysOnTop || value.Window.Fullscreen || _placement.IsTransitioning;
         _overlay.Shortcuts = value.Shortcuts;
     }
 
@@ -180,6 +192,8 @@ public partial class App : Application
             _settingsWindow.Owner = null;
         _overlay.CancelDrag();
         _overlay.Hide();
+        if (_placement.IsTransitioning)
+            _placement.Restore(_settings.Value.Appearance, _settings.Value.Window);
         UpdateTray();
         await _camera.SetVisibleAsync(false);
     }
@@ -222,6 +236,7 @@ public partial class App : Application
             return;
         _exiting = true;
         _frameTimer.Stop();
+        _placement?.StopTransition();
         SystemEvents.SessionSwitch -= SessionChanged;
         SystemEvents.PowerModeChanged -= PowerChanged;
         SystemEvents.DisplaySettingsChanged -= DisplaysChanged;

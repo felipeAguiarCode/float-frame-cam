@@ -142,6 +142,10 @@
                             <Button Content="Atalhos" Tag="{Binding ElementName=ShortcutsPage}" Background="#4259BB"
                                     Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
                                     AutomationProperties.AutomationId="OpenShortcutsPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="Importar e exportar" Tag="{Binding ElementName=TransferPage}" Background="#238078"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenTransferPage" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -514,6 +518,30 @@
                                 <TextBlock DockPanel.Dock="Right" Text="Esc" Style="{StaticResource Keycap}" />
                                 <TextBlock Text="Fechar menu ou sair da tela inteira" TextWrapping="Wrap" Margin="0,0,6,0" />
                             </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Importar e exportar" x:Name="TransferPage" AutomationProperties.AutomationId="TransferTab"
+                 Tag="M3,6 H13 M10,3 L13,6 L10,9 M13,11 H3 M6,8 L3,11 L6,14">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Importar e exportar" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Arquivo de configurações" Style="{StaticResource CardHeading}" />
+                            <TextBlock Text="Guarde ou compartilhe seus ajustes, cenas e atalhos em um arquivo JSON."
+                                       Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                            <WrapPanel x:Name="TransferActions" Margin="0,12,0,0">
+                                <Button Content="Exportar JSON…" Click="ExportSettings" Style="{StaticResource PrimarySettingsButton}"
+                                        AutomationProperties.AutomationId="ExportSettingsButton" Margin="0,0,6,4" />
+                                <Button Content="Importar JSON…" Click="ImportSettings" Style="{StaticResource SettingsButton}"
+                                        AutomationProperties.AutomationId="ImportSettingsButton" Margin="0,0,0,4" />
+                            </WrapPanel>
+                            <TextBlock x:Name="TransferStatus" AutomationProperties.AutomationId="TransferStatus"
+                                       Foreground="{StaticResource SettingsBlue}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

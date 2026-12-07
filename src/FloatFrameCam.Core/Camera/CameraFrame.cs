@@ -1,18 +1,21 @@
-using System.Buffers;
-
 namespace FloatFrameCam.Core.Camera;
 
 public sealed class CameraFrame : IDisposable
 {
+    public const int BytesPerPixel = 3;
+    private readonly CameraFramePool? _pool;
     private byte[]? _pixels;
 
-    public CameraFrame(int width, int height)
+    public CameraFrame(int width, int height, CameraFramePool? pool = null)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         Width = width;
         Height = height;
-        Stride = checked(width * 4);
+        Stride = checked(width * BytesPerPixel);
         Length = checked(Stride * height);
-        _pixels = ArrayPool<byte>.Shared.Rent(Length);
+        _pool = pool;
+        _pixels = pool?.Rent(Length) ?? GC.AllocateUninitializedArray<byte>(Length);
     }
 
     public int Width { get; }
@@ -25,7 +28,48 @@ public sealed class CameraFrame : IDisposable
     {
         var pixels = Interlocked.Exchange(ref _pixels, null);
         if (pixels is not null)
-            ArrayPool<byte>.Shared.Return(pixels);
+            _pool?.Return(pixels);
+    }
+}
+
+// A reader keeps one reusable frame buffer at the current resolution.
+public sealed class CameraFramePool : IDisposable
+{
+    private readonly object _gate = new();
+    private byte[]? _available;
+    private int _length;
+    private bool _disposed;
+
+    internal byte[] Rent(int length)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            var buffer = _length == length ? _available : null;
+            _available = null;
+            _length = length;
+            if (buffer is not null)
+                return buffer;
+        }
+        return GC.AllocateUninitializedArray<byte>(length);
+    }
+
+    internal void Return(byte[] buffer)
+    {
+        lock (_gate)
+        {
+            if (!_disposed && buffer.Length == _length)
+                _available ??= buffer;
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _disposed = true;
+            _available = null;
+        }
     }
 }
 

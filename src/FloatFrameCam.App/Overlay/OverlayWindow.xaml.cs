@@ -14,9 +14,13 @@ namespace FloatFrameCam.App.Overlay;
 
 public partial class OverlayWindow : Window
 {
-    private static readonly Brush FloatingBackdrop = new SolidColorBrush(Color.FromRgb(21, 23, 26));
+    private sealed record Transition(ShapeLayout Floating, SizeD Fullscreen);
+
+    private readonly SolidColorBrush _backdrop = new();
     private ShapeLayout? _layout;
     private AppearanceSettings? _appearance;
+    private Transition? _transition;
+    private double _fullscreenAmount;
     private CameraSettings _camera = new();
     private PointD? _dragAnchor;
     private RectD _dragBounds;
@@ -35,64 +39,118 @@ public partial class OverlayWindow : Window
     internal bool AlwaysOnTopPreference { get; set; }
     internal ShortcutSettings Shortcuts { get; set; } = new();
     internal bool IsDragging => _dragging;
+    internal bool IsFullscreen => _fullscreen;
     internal ShapeLayout Layout => _layout!;
 
     public OverlayWindow()
     {
         InitializeComponent();
+        Body.Background = _backdrop;
         _perspective = new PerspectivePresenter(CompositionRoot, FlatSurface, Body);
         AutomationProperties.SetName(Privacy, "Abrir configurações de privacidade da câmera");
     }
 
     internal void ApplyAppearance(AppearanceSettings appearance, ShapeLayout layout, bool fullscreen = false)
     {
-        if (_layout == layout && _appearance == appearance && _fullscreen == fullscreen)
+        if (_transition is null && _layout == layout && _appearance == appearance && _fullscreen == fullscreen)
             return;
 
+        _transition = null;
         _fullscreen = fullscreen;
         _layout = layout;
-        _appearance = appearance;
+        ApplyVisualStyle(appearance);
         var (body, corners, margin) = layout;
         Width = body.Width + 2 * margin;
         Height = body.Height + 2 * margin;
-        FlatSurface.Width = Width;
-        FlatSurface.Height = Height;
+        RenderBody(new RectD(margin, margin, body.Width, body.Height), corners, margin, fullscreen ? 1 : 0);
+    }
+
+    internal void BeginTransition(AppearanceSettings appearance, ShapeLayout floating, SizeD fullscreen,
+        SizeD canvas, bool enteringFullscreen)
+    {
+        _transition = new Transition(floating, fullscreen);
+        _fullscreen = enteringFullscreen;
+        ApplyVisualStyle(appearance);
+        Width = canvas.Width;
+        Height = canvas.Height;
+    }
+
+    internal void RenderTransition(RectD body, double fullscreenAmount)
+    {
+        var floating = _transition!.Floating;
+        var floatingAmount = 1 - fullscreenAmount;
+        var corners = floating.Corners;
+        var radius = new CornerRadii(corners.TopLeft * floatingAmount, corners.TopRight * floatingAmount,
+            corners.BottomRight * floatingAmount, corners.BottomLeft * floatingAmount);
+        RenderBody(body, radius, floating.EffectMargin * floatingAmount, fullscreenAmount);
+    }
+
+    private void ApplyVisualStyle(AppearanceSettings appearance)
+    {
+        if (_appearance == appearance)
+            return;
+
+        _appearance = appearance;
+        var shadow = appearance.Shadow;
+        var shadowBrush = new SolidColorBrush(ParseColor(shadow.Color));
+        shadowBrush.Freeze();
+        Shadow.Fill = shadowBrush;
+        Canvas.SetLeft(Shadow, shadow.OffsetX);
+        Canvas.SetTop(Shadow, shadow.OffsetY);
+        Shadow.Effect = shadow.IsVisible() && shadow.BlurRadius > 0
+            ? new BlurEffect { Radius = shadow.BlurRadius, KernelType = KernelType.Gaussian } : null;
+
+        var border = appearance.Border;
+        var borderBrush = new SolidColorBrush(ParseColor(border.Color));
+        borderBrush.Freeze();
+        BorderStroke.Stroke = borderBrush;
+        // The body clip retains the inner half of this centered stroke.
+        BorderStroke.StrokeThickness = border.Thickness * 2;
+        Neon.Stroke = borderBrush;
+        Neon.StrokeThickness = 2 * border.Thickness;
+        Neon.Effect = border.Enabled && border.Neon.Enabled && border.Neon.BlurRadius > 0
+            ? new BlurEffect { Radius = border.Neon.BlurRadius, KernelType = KernelType.Gaussian } : null;
+    }
+
+    private void RenderBody(RectD bounds, CornerRadii corners, double margin, double fullscreenAmount)
+    {
+        _fullscreenAmount = fullscreenAmount;
+        var appearance = _appearance!;
+        var floatingAmount = 1 - fullscreenAmount;
+        var visual = new SizeD(bounds.Width + 2 * margin, bounds.Height + 2 * margin);
+        CompositionRoot.Width = FlatSurface.Width = visual.Width;
+        CompositionRoot.Height = FlatSurface.Height = visual.Height;
+        Canvas.SetLeft(CompositionRoot, bounds.X - margin);
+        Canvas.SetTop(CompositionRoot, bounds.Y - margin);
         Canvas.SetLeft(Surface, margin);
         Canvas.SetTop(Surface, margin);
-        Body.Width = body.Width;
-        Body.Height = body.Height;
-        Body.Background = fullscreen ? Brushes.Black : FloatingBackdrop;
-        var shape = PlayerGeometry.Create(body, corners, fullscreen ? CameraShape.Square : appearance.Shape);
+        Body.Width = bounds.Width;
+        Body.Height = bounds.Height;
+        _backdrop.Color = Color.FromRgb((byte)(21 * floatingAmount), (byte)(23 * floatingAmount), (byte)(26 * floatingAmount));
+
+        var shape = PlayerGeometry.Create(new SizeD(bounds.Width, bounds.Height), corners, appearance.Shape, fullscreenAmount);
         Body.Clip = shape;
         Shadow.Data = shape;
         Neon.Data = shape;
         BorderStroke.Data = shape;
 
         var shadow = appearance.Shadow;
-        Shadow.Visibility = VisibilityFor(!fullscreen && shadow.IsVisible());
-        var shadowBrush = new SolidColorBrush(ParseColor(shadow.Color));
-        shadowBrush.Freeze();
-        Shadow.Fill = shadowBrush;
-        Shadow.Opacity = shadow.Opacity;
-        Canvas.SetLeft(Shadow, shadow.OffsetX);
-        Canvas.SetTop(Shadow, shadow.OffsetY);
-        Shadow.Effect = Shadow.Visibility == Visibility.Visible && shadow.BlurRadius > 0
-            ? new BlurEffect { Radius = shadow.BlurRadius, KernelType = KernelType.Gaussian } : null;
-
+        Shadow.Visibility = VisibilityFor(floatingAmount > 0 && shadow.IsVisible());
+        Shadow.Opacity = shadow.Opacity * floatingAmount;
         var border = appearance.Border;
-        var borderBrush = new SolidColorBrush(ParseColor(border.Color));
-        borderBrush.Freeze();
-        BorderStroke.Visibility = VisibilityFor(!fullscreen && border.Enabled);
-        BorderStroke.Stroke = borderBrush;
-        // The body clip retains the inner half of this centered stroke.
-        BorderStroke.StrokeThickness = border.Thickness * 2;
-        Neon.Visibility = VisibilityFor(!fullscreen && border.Enabled && border.Neon.Enabled && border.Neon.Opacity > 0);
-        Neon.Stroke = borderBrush;
-        Neon.StrokeThickness = 2 * border.Thickness;
-        Neon.Opacity = border.Neon.Opacity;
-        Neon.Effect = Neon.Visibility == Visibility.Visible && border.Neon.BlurRadius > 0
-            ? new BlurEffect { Radius = border.Neon.BlurRadius, KernelType = KernelType.Gaussian } : null;
-        _perspective.Update(appearance.Perspective, new SizeD(Width, Height), fullscreen);
+        BorderStroke.Visibility = VisibilityFor(floatingAmount > 0 && border.Enabled);
+        BorderStroke.Opacity = floatingAmount;
+        Neon.Visibility = VisibilityFor(floatingAmount > 0 && border.Enabled && border.Neon.Enabled && border.Neon.Opacity > 0);
+        Neon.Opacity = border.Neon.Opacity * floatingAmount;
+        var perspective = appearance.Perspective;
+        if (perspective.Enabled && floatingAmount is > 0 and < 1)
+            perspective = perspective with
+            {
+                Yaw = perspective.Yaw * floatingAmount,
+                Pitch = perspective.Pitch * floatingAmount,
+                Roll = perspective.Roll * floatingAmount
+            };
+        _perspective.Update(perspective, visual, fullscreenAmount == 1);
         ApplyCrop();
     }
 
@@ -142,15 +200,24 @@ public partial class OverlayWindow : Window
             return;
 
         var frame = new SizeD(source.Width, source.Height);
-        var crop = _fullscreen
-            ? VideoCrop.FitFrame(frame, _layout.Body, _camera.Mirror)
-            : VideoCrop.Calculate(frame, _layout.Body, _camera);
-        var dest = crop.Destination;
+        var dest = FrameBounds(frame);
         Canvas.SetLeft(VideoImage, dest.X);
         Canvas.SetTop(VideoImage, dest.Y);
         VideoImage.Width = dest.Width;
         VideoImage.Height = dest.Height;
-        VideoImage.RenderTransform = crop.Mirror ? new ScaleTransform(-1, 1) : Transform.Identity;
+        VideoImage.RenderTransform = _camera.Mirror ? new ScaleTransform(-1, 1) : Transform.Identity;
+    }
+
+    private RectD FrameBounds(SizeD frame)
+    {
+        if (_transition is not { } transition)
+            return (_fullscreen
+                ? VideoCrop.FitFrame(frame, _layout!.Body, _camera.Mirror)
+                : VideoCrop.Calculate(frame, _layout!.Body, _camera)).Destination;
+
+        var floating = VideoCrop.Calculate(frame, transition.Floating.Body, _camera).Destination;
+        var fullscreen = VideoCrop.FitFrame(frame, transition.Fullscreen, _camera.Mirror).Destination;
+        return floating.Interpolate(fullscreen, _fullscreenAmount);
     }
 
     private static Visibility VisibilityFor(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
@@ -163,7 +230,7 @@ public partial class OverlayWindow : Window
         Body.Focus();
         _playerClickCount = e.ClickCount == 2 && _playerClickCount == 1 ? 2 : 1;
         _dragAnchor = MonitorService.Cursor();
-        if (!_fullscreen)
+        if (!_fullscreen && _transition is null)
             _dragBounds = MonitorService.WindowBounds(this);
         Mouse.Capture(Body);
     }
@@ -191,7 +258,7 @@ public partial class OverlayWindow : Window
             Math.Abs(dy) < SystemParameters.MinimumVerticalDragDistance * dpi.DpiScaleY)
             return;
 
-        if (_fullscreen)
+        if (_fullscreen || _transition is not null)
         {
             CancelDrag();
             return;
@@ -274,7 +341,7 @@ public partial class OverlayWindow : Window
 
     private void ResizeWithWheel(object sender, MouseWheelEventArgs e)
     {
-        if (_fullscreen || Shortcuts.Resize == ResizeShortcut.Disabled ||
+        if (_fullscreen || _transition is not null || Shortcuts.Resize == ResizeShortcut.Disabled ||
             Keyboard.Modifiers != ShortcutInput.ToModifier(Shortcuts.Resize))
             return;
         ResizeRequested?.Invoke(Math.Sign(e.Delta) * 16);

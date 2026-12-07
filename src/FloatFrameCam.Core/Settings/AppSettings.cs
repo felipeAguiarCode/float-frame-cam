@@ -86,7 +86,8 @@ public sealed record PrivacySettings(bool ManuallyPaused = false);
 
 public sealed record AppSettings
 {
-    public int SchemaVersion { get; init; } = 1;
+    public const int CurrentSchemaVersion = 1;
+    public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public AppearanceSettings Appearance { get; init; } = new();
     public CameraSettings Camera { get; init; } = new();
     public WindowSettings Window { get; init; } = new();

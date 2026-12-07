@@ -5,6 +5,7 @@
         Background="Transparent" ShowInTaskbar="False" ShowActivated="False"
         ResizeMode="NoResize" SizeToContent="Manual"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Canvas>
     <Grid x:Name="CompositionRoot">
         <Canvas x:Name="FlatSurface">
             <Canvas x:Name="Surface">
@@ -48,4 +49,5 @@
             </Canvas>
         </Canvas>
     </Grid>
+    </Canvas>
 </Window>
