@@ -32,13 +32,14 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
     private bool _hasCapture;
     private bool _nativePreview;
     private bool _visible;
+    private bool _enabled = true;
     private bool _paused;
     private bool _locked;
     private bool _suspended;
     private bool _exiting;
 
     public CameraState State { get; private set; }
-    public bool CaptureRequested => _visible && !_paused && !_locked && !_suspended && !_exiting;
+    public bool CaptureRequested => _enabled && _visible && !_paused && !_locked && !_suspended && !_exiting;
     public string? ActiveDeviceKey { get; private set; }
     public string? AutomaticDeviceKey => _automaticKey;
     public string? ResolvedDeviceKey => _chosenKey ?? _automaticKey;
@@ -46,7 +47,7 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
     public event Action<CameraFailure>? Failure;
 
     public Task InitializeAsync(string? key, bool paused, bool locked = false,
-        ImmutableDictionary<string, PreviewResolution>? resolutions = null, bool nativePreview = false)
+        ImmutableDictionary<string, PreviewResolution>? resolutions = null, bool nativePreview = false, bool enabled = true)
     {
         _chosenKey = key;
         _nativePreview = nativePreview;
@@ -54,7 +55,16 @@ public sealed class CameraCoordinator(ICameraCapture capture, TimeProvider? cloc
             _resolutions = resolutions;
         _paused = paused;
         _locked = locked;
+        _enabled = enabled;
         _visible = true;
+        return ReconcileAsync();
+    }
+
+    public Task SetEnabledAsync(bool enabled)
+    {
+        if (_enabled == enabled)
+            return Task.CompletedTask;
+        _enabled = enabled;
         return ReconcileAsync();
     }
 

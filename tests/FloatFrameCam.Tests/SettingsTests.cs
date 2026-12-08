@@ -1,3 +1,4 @@
+using FloatFrameCam.Core.Camera;
 using FloatFrameCam.Core.Settings;
 
 namespace FloatFrameCam.Tests;
@@ -111,6 +112,21 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(320, result.Settings.Appearance.Size);
         Assert.Equal(2, result.Settings.Camera.Zoom);
         Assert.False(result.Settings.Camera.Mirror);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WhenCameraAdjustmentsContainInvalidFields_ShouldPreserveValidAdjustments()
+    {
+        var store = new JsonSettingsStore(PathToSettings);
+        await File.WriteAllTextAsync(PathToSettings,
+            """{"camera":{"adjustments":{"exposure":160,"shadows":-150,"saturation":-25,"sharpness":-15,"noiseReduction":140,"tint":"unknown"}}}""",
+            TestContextToken);
+
+        var result = await store.LoadAsync(TestContextToken);
+
+        Assert.Equal(SettingsLoadStatus.Adjusted, result.Status);
+        Assert.Equal(new CameraAdjustments { Exposure = 100, Shadows = -100, Saturation = -25, NoiseReduction = 100 },
+            result.Settings.Camera.Adjustments);
     }
 
     [Fact]

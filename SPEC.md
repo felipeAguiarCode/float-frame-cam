@@ -80,11 +80,16 @@ Não implementar gravador de vídeo/áudio, captura de tela, streaming, câmera 
 | FR-22 | Atalhos locais configuráveis para ações do player e cenas. Shift+F10, tecla de menu e Escape são fixos. Ctrl+roda redimensiona o player por padrão. | MUST |
 | FR-23 | Exibir resolução negociada e estado da câmera, apenas nas configurações. | SHOULD |
 | FR-24 | Salvar e aplicar cenas com fonte, resolução, enquadramento, aparência e janela. Disponibilizar a ação de salvar em todas as abas. Aplicar uma cena preserva a pausa e a visibilidade atuais. | MUST |
-| FR-25 | Alternar entre tela inteira e modo flutuante com duplo clique esquerdo no player. Animar a expansão e a redução da mesma imagem ao vivo, mantendo a sessão de captura. Em tela inteira, ocupar o monitor e exibir o quadro completo da fonte na proporção e resolução negociadas, respeitando Espelhar imagem, com faixas pretas quando necessário. Suspender zoom, pan, forma e efeitos até voltar ao modo flutuante. | MUST |
+| FR-25 | Alternar entre tela inteira e modo flutuante com duplo clique esquerdo no player. Animar a expansão e a redução da mesma imagem ao vivo, mantendo a sessão de captura. Em tela inteira, ocupar o monitor e exibir o quadro completo da fonte na proporção e resolução negociadas, respeitando Espelhar imagem e os ajustes da aba Câmera, com faixas pretas quando necessário. Suspender zoom, pan, forma, efeitos da borda e sombra, perspectiva 3D, LUTs e filtros até voltar ao modo flutuante. | MUST |
 | FR-26 | Permitir editar o raio de todos os cantos, de um lado ou de um canto individualmente no retângulo e no quadrado. | MUST |
 | FR-27 | Oferecer perspectiva 3D opcional no player flutuante, com inclinação, rotação e profundidade persistentes por cena. | MUST |
 | FR-28 | Oferecer seleção de forma em uma lista suspensa. O Retângulo customizado permite ajustar altura e largura de forma independente. | MUST |
-| FR-29 | Exportar as configurações em JSON e importar um arquivo válido mediante confirmação. Incluir aparência, câmera, janela, cenas e atalhos. Preservar a pausa da máquina que recebe o arquivo. | MUST |
+| FR-29 | Exportar as configurações em JSON e importar um arquivo válido mediante confirmação. Incluir aparência, câmera com os quinze ajustes de imagem, configurações do avatar, janela, cenas, atalhos e LUTs importados. Cenas guardam seus próprios valores dos ajustes de câmera. Preservar a pausa da máquina que recebe o arquivo. | MUST |
+| FR-30 | Aplicar LUTs ao vivo no player flutuante, com presets, importação local de .cube 3D e intensidade independente em uma aba LUTs. Preservar LUTs importados no perfil e nas cenas que os referenciam. | MUST |
+| FR-31 | Oferecer uma aba Filtros com galeria de prévias, Fisheye, Golden Hour, Noir P&B e opção Original. Aplicar a intensidade ao vivo, inclusive em combinação com um LUT, sem reiniciar a captura. | MUST |
+| FR-32 | Oferecer uma borda personalizada e predefinições com brilho. Todas as predefinições fazem o gradiente e o brilho girarem no contorno por padrão. A opção Animar borda pausa ou retoma o giro. Preservar a cor e o neon personalizados ao alternar estilos e salvar o estilo e a opção de animação no perfil e nas cenas. | MUST |
+| FR-33 | Oferecer quinze controles de imagem na aba Câmera. Aplicar os ajustes ao preview flutuante, durante a transição e em tela inteira sem reiniciar a captura. Combiná-los com LUTs e filtros no modo flutuante e persistir seus valores no perfil e nas cenas. Duplo clique restaura um controle e Redefinir todos restaura os quinze. | MUST |
+| FR-34 | Oferecer Avatar como fonte alternativa à webcam. Aceitar foto fixa ou coleção de PNG, JPEG e GIF animado, do computador ou de uma URL HTTP(S) direta. Guardar as imagens localmente. Em coleção, sortear cada imagem sem repetição imediata quando houver outra disponível, com intervalo fixo ou sorteado entre dois limites. | MUST |
 
 ## 3. UX and Interaction Design
 
@@ -125,15 +130,21 @@ Rótulos finais devem usar acentuação em pt-BR. A opção Sempre no topo usa c
 
 ### 3.4 Settings layout
 
-Janela inicialmente com 520 × 710 DIP, adaptada à área útil, com rolagem quando necessário. A página inicial agrupa Câmera, Formato, Efeitos, 3D, Janela, Cenas, Atalhos e Importar e exportar. Cada página tem navegação de volta para a lista. O rodapé oferece Adicionar à cena.
+Janela inicialmente com 520 × 710 DIP, adaptada à área útil, com rolagem quando necessário. A página inicial tem três grupos com espaçamento entre eles. O primeiro reúne Câmera, Avatar e Formato. O segundo reúne Efeitos, 3D, LUTs e Filtros. O terceiro reúne Janela, Cenas, Atalhos e Importar e exportar. Cada página tem navegação de volta para a lista. O rodapé oferece Adicionar à cena.
 
 Importar e exportar usa os seletores de arquivos do Windows. A importação valida o JSON antes de pedir a substituição dos ajustes. A configuração só é aplicada após gravar o perfil local. Quando uma câmera indicada no arquivo estiver ausente, a importação usa a preferência local para essa câmera. A janela reaproveita a área útil local se o monitor registrado no arquivo estiver ausente.
 
 A barra superior substitui a moldura do sistema e oferece controles de minimizar, maximizar, restaurar e fechar. A janela pode ser movida pela barra e redimensionada pelas bordas.
 
+Câmera reúne fonte, resolução e ajustes de imagem. Luz inclui exposição, luminosidade, altas luzes, sombras, contraste, brilho e ponto preto. Cor inclui saturação, brilho da cor, calidez e tonalidade. Detalhe e vinheta inclui nitidez, definição, redução de ruídos e vinheta. Duplo clique sobre um slider volta o valor para zero. Redefinir todos afeta somente os ajustes de imagem desta seção.
+
+Avatar oferece Webcam, Foto fixa ou Coleção aleatória. A lista permite selecionar e remover uma imagem. A importação do PC permite selecionar vários arquivos. O botão Baixar e adicionar baixa somente a URL fornecida pelo usuário. A reprodução usa a cópia local, inclusive para GIFs. O modo Avatar libera a webcam e tem pausa própria durante a execução. Voltar para Webcam respeita a pausa já registrada da câmera. Ocultar, bloquear ou suspender o Windows interrompe a reprodução do avatar.
+
 Formato reúne a lista de formas, as dimensões, os cantos, o enquadramento e a tela inteira. O Retângulo customizado libera os sliders de altura e largura.
 
-Proporção e raio ficam desabilitados conforme a forma escolhida. Controles de sombra ficam desabilitados com sombra OFF. Borda OFF desabilita seus controles e o neon, preservando valores. Neon OFF desabilita apenas os parâmetros de halo. A prévia usa a captura do player ao vivo. Quando o player está oculto, os ajustes visuais ficam armazenados sem iniciar captura. Alterações válidas aplicam imediatamente, persistem com debounce e são mantidas ao fechar a janela. Restaurar padrões exige confirmação.
+LUTs reúne os presets, a intensidade e a biblioteca local de arquivos `.cube` 3D. Filtros oferece uma galeria com miniaturas sobre a mesma imagem de referência e um slider de intensidade. Os ajustes atuam sobre o mesmo vídeo ao vivo na janela flutuante e desaparecem durante a expansão para tela inteira.
+
+Proporção e raio ficam desabilitados conforme a forma escolhida. Controles de sombra ficam desabilitados com sombra OFF. Em Efeitos, a seção Borda e neon oferece Personalizada e quatorze predefinições. Ao desmarcar Animar borda, o gradiente e o brilho param no ângulo atual. A espessura é compartilhada entre os estilos. A cor e os controles de neon aparecem em Personalizada. Borda OFF desabilita seus controles e o neon, preservando valores. Neon OFF desabilita apenas os parâmetros de halo da borda personalizada. A prévia usa a captura do player ao vivo. Quando o player está oculto, os ajustes visuais ficam armazenados sem iniciar captura. Alterações válidas aplicam imediatamente, persistem com debounce e são mantidas ao fechar a janela. Restaurar padrões exige confirmação.
 
 ### 3.5 Design tokens
 
@@ -154,7 +165,7 @@ Proporção e raio ficam desabilitados conforme a forma escolhida. Controles de 
 | Settings control radius | 8 DIP |
 | Settings card radius | 13 DIP |
 
-Estados de foco, hover, pressed, disabled e checked explícitos; contraste WCAG 2.1 AA como meta para textos e controles normais; teclado e automação de acessibilidade (AutomationProperties.Name). Não usar somente cor para comunicar estado. Preferir tema WPF simples com ResourceDictionary, sem dependência de biblioteca visual. Efeitos da janela do vídeo não devem animar continuamente.
+Estados de foco, hover, pressed, disabled e checked explícitos; contraste WCAG 2.1 AA como meta para textos e controles normais; teclado e automação de acessibilidade (AutomationProperties.Name). Não usar somente cor para comunicar estado. Preferir tema WPF simples com ResourceDictionary, sem dependência de biblioteca visual. A rotação das predefinições exige que Animar borda e as animações do Windows estejam ligadas e que o player flutuante esteja visível.
 
 ### 3.6 Shapes and visual effects
 
@@ -170,7 +181,7 @@ Estados de foco, hover, pressed, disabled e checked explícitos; contraste WCAG 
 
 No modo flutuante, o vídeo preenche a área da forma preservando a proporção e usa recorte por geometria. Espelho, zoom digital e pan são aplicados ao vídeo dentro da região válida. Quando forma ou tamanho mudam, preservar o centro do conteúdo quando possível e ajustar ao monitor. Alterações de aparência dispensam novo início da captura.
 
-Em tela inteira, a janela cobre o monitor. O vídeo usa a resolução da fonte negociada pelo Windows, com escala uniforme para exibir o quadro inteiro e faixas pretas quando as proporções diferem. Espelhar imagem se aplica aos dois modos. A tela inteira suspende zoom, pan, recorte por forma, borda, sombra, neon e perspectiva 3D. Ao sair, os ajustes da janela flutuante voltam.
+Em tela inteira, a janela cobre o monitor. O vídeo usa a resolução da fonte negociada pelo Windows, com escala uniforme para exibir o quadro inteiro e faixas pretas quando as proporções diferem. Espelhar imagem e os ajustes de imagem da aba Câmera se aplicam aos dois modos. A vinheta acompanha a área visível da imagem. A tela inteira suspende zoom, pan, recorte por forma, borda, sombra, neon e perspectiva 3D. Ao sair, os ajustes da janela flutuante voltam.
 
 A transição anima durante 280 ms a posição, a escala do quadro e o recorte da mesma superfície de vídeo. Os efeitos e a perspectiva acompanham a transição. A câmera segue entregando frames pelo mesmo reader nativo. A qualidade nativa permanece durante a transição e a resolução flutuante volta ao concluir a redução. O app aplica a resolução durante a cópia do frame e segue a preferência de animações do Windows.
 
@@ -184,7 +195,7 @@ Transparent window root (reserved effect margin)
   Crisp border stroke (optional, entirely inside shape)
 ```
 
-Sombra é uma silhueta colorida atrás da forma, com desfoque e deslocamento configuráveis. A posição padrão é centralizada. Neon acompanha a borda, com núcleo nítido e halo difuso. Renderizar efeitos em elementos estáticos independentes do bitmap de vídeo para evitar aplicar blur à imagem a cada frame. O traço interno acompanha a geometria sem alterar o tamanho externo.
+Sombra é uma silhueta colorida atrás da forma, com desfoque e deslocamento configuráveis. A posição padrão é centralizada. Neon acompanha a borda, com núcleo nítido e halo difuso. Renderizar efeitos em elementos independentes do bitmap de vídeo para evitar aplicar blur à imagem a cada frame. O traço interno acompanha a geometria sem alterar o tamanho externo. Nas predefinições, o gradiente angular gira no traço e no halo, enquanto o contorno acompanha o formato selecionado.
 
 Reservar margem transparente para o maior efeito habilitado, incluindo o deslocamento da sombra. Ajustar `Left/Top` para manter o corpo no lugar quando a margem muda. Pixels totalmente transparentes fora da forma não devem capturar cliques quando possível; pixels semitransparentes do halo podem interceptar input dependendo da composição WPF/Win32. Não prometer click-through integral entre processos; verificar manualmente e não adicionar click-through global que impossibilite menu/drag. Efeitos desligados precisam sumir de verdade.
 
@@ -208,6 +219,8 @@ Dimensões em DIP (device-independent pixels), cores sRGB em `#RRGGBB`, números
 | appearance.shadow.blurRadius | double | 24 | 0–48 DIP |
 | appearance.shadow.offsetX / offsetY | double | 0 / 0 | −64 a 64 DIP. Valores positivos movem a sombra para a direita ou para baixo. |
 | appearance.border.enabled | bool | false | — |
+| appearance.border.preset | enum | custom | custom / instagramStories / aurora / sunset / closeFriends / brilliantWhite / cyberpunk / gold / ice / ruby / ocean / amethyst / flame / rainbow / copper |
+| appearance.border.animatePreset | bool | true | Controla o giro do gradiente das predefinições. |
 | appearance.border.color | string | #00CAFD | RGB válido |
 | appearance.border.thickness | double | 3 | 1–12 DIP quando enabled |
 | appearance.border.neon.enabled | bool | false | efetivo somente com border.enabled |
@@ -218,12 +231,16 @@ Dimensões em DIP (device-independent pixels), cores sRGB em `#RRGGBB`, números
 | camera.zoom | double | 1 | 1–3, passo 0.05 |
 | camera.panX / panY | double | 0 | -1–1 normalizado (SHOULD); limitar conforme crop |
 | camera.previewResolutions | object | {} | Mapa de resoluções solicitadas por fonte. Chave ausente usa a resolução negociada. |
+| camera.looks | object | LUT e filtro desativados, intensidades 1 | `lut`, `importedLutId`, `lutIntensity`, `filter` e `filterIntensity`. As intensidades vão de 0 a 1. |
+| camera.adjustments | object | valores em zero | `exposure`, `luminosity`, `highlights`, `shadows`, `contrast`, `brightness`, `blackPoint`, `saturation`, `vibrance`, `warmth` e `tint` vão de −100 a 100. `sharpness`, `definition`, `noiseReduction` e `vignette` vão de 0 a 100. |
+| avatar | object | webcam, lista vazia, 10 s fixos, 5 a 20 s aleatórios | `mode`, `timing`, `fixedSeconds`, `minimumRandomSeconds`, `maximumRandomSeconds`, `selectedImageId` e `images`. Aceita até 40 imagens por coleção, arquivos de até 32 MiB e intervalos de 1 a 3600 segundos. |
 | window.alwaysOnTop | bool | true | — |
 | window.position | object/null | null | monitorKey + x/y normalizados, ver seção 7 |
 | window.fullscreenSquare | bool | false | Chave histórica do modo tela inteira com o quadro completo da fonte. |
 | privacy.manuallyPaused | bool | false | Preservar após reinício, se pausa foi acionada pelo usuário |
 | shortcuts | object | bindings vazio, resize ctrl | Combinações locais por ação. Valor null desativa uma ação configurável. |
 | scenes | array | [] | Cada cena contém id, nome, atalho opcional e um snapshot de aparência, câmera e janela. |
+| importedLuts | array | [] | Até 12 tabelas 3D com 2–65 pontos por eixo. Entradas contêm id, nome, dimensão, domínio RGB e amostras RGB codificadas em Base64. |
 
 Exemplo completo de `settings.json`:
 
@@ -247,6 +264,8 @@ Exemplo completo de `settings.json`:
     },
     "border": {
       "enabled": false,
+      "preset": "custom",
+      "animatePreset": true,
       "color": "#00CAFD",
       "thickness": 3,
       "neon": {
@@ -262,7 +281,24 @@ Exemplo completo de `settings.json`:
     "zoom": 1.0,
     "panX": 0.0,
     "panY": 0.0,
-    "previewResolutions": {}
+    "previewResolutions": {},
+    "adjustments": {},
+    "looks": {
+      "lut": "none",
+      "importedLutId": null,
+      "lutIntensity": 1,
+      "filter": "none",
+      "filterIntensity": 1
+    }
+  },
+  "avatar": {
+    "mode": "camera",
+    "timing": "fixed",
+    "fixedSeconds": 10,
+    "minimumRandomSeconds": 5,
+    "maximumRandomSeconds": 20,
+    "selectedImageId": null,
+    "images": []
   },
   "window": {
     "alwaysOnTop": true,
@@ -276,13 +312,14 @@ Exemplo completo de `settings.json`:
     "bindings": {},
     "resize": "ctrl"
   },
-  "scenes": []
+  "scenes": [],
+  "importedLuts": []
 }
 ```
 
 ### Validation and persistence
 
-- Local: `%LOCALAPPDATA%\FloatFrameCam\settings.json`. Logs em `logs/` quando necessários. Não gravar em Program Files ou diretório atual.
+- Preferências em `%LOCALAPPDATA%\FloatFrameCam\settings.json`. Logs em `logs/` quando necessários. Imagens do avatar em `avatars/`. O JSON exporta a coleção por referência. Imagens ausentes exibem um aviso ou são ignoradas na coleção, mantendo a fonte como Avatar.
 - Validar cada campo, rejeitar NaN/infinito, aplicar defaults para ausentes/inválidos e limitar valores numéricos ao range. Hex inválido não deve alterar valor válido durante edição; comunicar erro. Picker e entrada hex devem refletir o mesmo valor.
 - Carregar antes de mostrar janela; se arquivo inexistente, usar defaults. Se corrompido, mover/copy para `settings.corrupt-<timestamp>.json` quando possível, carregar defaults seguros com câmera inicialmente pausada, informar em configurações e recriar somente quando possível. Versão futura desconhecida: preservar arquivo, não sobrescrever, entrar em defaults seguros com pausa e apresentar erro/aviso; só substituir mediante ação explícita de reset.
 - Persistir mudanças válidas com debounce de 300 ms, salvando em arquivo temporário no mesmo volume e substituindo por `File.Replace` se destino existente ou rename se novo. Serializar gravações e capturar IO errors; manter último estado em memória e informar falha sem crash. Finalizar gravação pendente em saída normal, com timeout documentado.
@@ -588,7 +625,12 @@ Meta de cobertura >=80% de linhas em FloatFrameCam.Core; ramos relevantes de lif
 | AC-25 | A aplicação publicada, o título e os atalhos usam Float Frame Cam; o instalador, quando compilado, está em `dist/FloatFrameCam-Setup.exe`; configurações continuam fora de `dist/`. | Sections 5/11 |
 | AC-26 | O duplo clique esquerdo alterna entre tela inteira e janela flutuante com transição contínua e uma única sessão de captura. Esc também restaura a janela. Espelhar imagem alterna a orientação horizontal em tela inteira, preservando o quadro completo. | FR-25 |
 | AC-27 | A lista de formas oferece Retângulo customizado. Mudar apenas largura ou altura altera a dimensão selecionada, e ambas persistem ao reabrir as configurações. | FR-28 |
-| AC-28 | Exportar um perfil com cenas e atalhos e importar o JSON após confirmação. Conferir o perfil aplicado, a pausa preservada e a persistência. Um JSON inválido deve preservar o perfil atual e o arquivo selecionado. | FR-29 |
+| AC-28 | Exportar um perfil com os quinze sliders da câmera preenchidos, uma cena com ajustes diferentes e atalhos. Importar o JSON após confirmação e conferir os valores na interface, a aplicação da cena, a pausa preservada e a persistência. Um JSON inválido deve preservar o perfil atual e o arquivo selecionado. | FR-29 |
+| AC-29 | Selecionar um LUT nativo ou carregar um .cube 3D válido e variar sua intensidade. Conferir a mudança de cor, a recuperação do LUT por cena e a restauração via JSON sem o arquivo .cube. Rejeitar um .cube inválido sem alterar a seleção. | FR-29/30 |
+| AC-30 | Selecionar Fisheye, Golden Hour e Noir P&B na galeria e variar a intensidade. Confirmar que Original desativa o filtro e que o perfil, a pausa e a sessão de captura são preservados. Conferir a suspensão do LUT e do filtro em tela inteira e o retorno dos dois efeitos na janela flutuante. | FR-25/31 |
+| AC-31 | Ativar a borda e conferir a rotação do gradiente e do halo das predefinições. Desmarcar Animar borda mantém o efeito no ângulo atual e marcar retoma a rotação. Conferir os ajustes personalizados e a persistência do estilo e da preferência de animação no perfil e em cenas. Desligar a borda ou entrar em tela inteira remove traço e halo. | FR-09/10/32 |
+| AC-32 | Mudar cada um dos quinze sliders em Câmera e conferir o efeito sobre o preview flutuante e em tela inteira. Usar duplo clique em cada slider e Redefinir todos após alterar vários. Conferir a continuidade dos ajustes na transição, a vinheta na área da imagem com faixas pretas, a integração com LUT e filtro no modo flutuante e a persistência no perfil e em cenas. | FR-25/29/33 |
+| AC-33 | Adicionar PNG, JPEG e GIF do computador e baixar uma imagem por URL. Conferir a foto fixa, repetição dos quadros do GIF e uso da cópia quando a URL fica indisponível. Verificar sorteio da coleção com intervalo fixo e aleatório, pausa, persistência e liberação da webcam ao ativar Avatar. | FR-13/17/24/34 |
 
 ### 10.3 Windows manual validation matrix
 
@@ -643,6 +685,7 @@ A publicação é self-contained em diretório (`PublishSingleFile=false`); não
 5. Registrar a lista de arquivos da publicação portátil antes de criar o ZIP ou instalador. Gerar `dist/FloatFrameCam-win-x64.zip` contendo somente esse conjunto de arquivos e instruções; não incluir o próprio ZIP, o instalador ou outputs antigos. Se precisar de staging, usar diretório temporário de build, não um segundo destino de distribuição permanente.
 6. Quando Inno Setup estiver disponível, compilar `installer/FloatFrameCam.iss` com `OutputDir` apontando para `dist/` na raiz e `OutputBaseFilename=FloatFrameCam-Setup`; usar como entrada somente os arquivos portáteis do passo 5. Excluir o ZIP e o próprio instalador. Não gerar instalador fictício se o compilador faltar; documentar o status. Falha de etapa solicitada deve gerar exit code não zero.
 7. Informar os caminhos absolutos e status dos outputs reais. Validar lançamento da publicação portátil em Windows; se não for possível, registrar BLOCKED no relatório.
+8. Para um release no GitHub, usar `scripts/publish.ps1 -ReleaseAssets`. O ZIP e, quando compilado, o instalador recebem cópias com o nome `FloatFrameCam-<versão>-windows-x64` em `dist/`, com as extensões `.zip` e `.exe`.
 
 ### 11.4 Packaging
 

@@ -13,7 +13,7 @@ internal sealed record ShortcutRow(string Label, string AutomationId, ShortcutCh
     public string BindingLabel => Chord?.Display() ?? "Sem atalho";
 }
 
-internal sealed class SettingsViewModel : ObservableObject, IDisposable
+internal sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
     private readonly SettingsSession _session;
     private SizeD? _source;
@@ -26,6 +26,7 @@ internal sealed class SettingsViewModel : ObservableObject, IDisposable
     public SettingsViewModel(SettingsSession session)
     {
         _session = session;
+        CameraAdjustmentGroups = CreateCameraAdjustmentGroups();
         _session.Changed += OnSettingsChanged;
         _session.NoticeChanged += OnNoticeChanged;
     }
@@ -61,7 +62,7 @@ internal sealed class SettingsViewModel : ObservableObject, IDisposable
     private static readonly (PlayerAction Action, string Label)[] PlayerActions =
     [
         (PlayerAction.OpenSettings, "Abrir configurações"),
-        (PlayerAction.ToggleCamera, "Pausar ou retomar a câmera"),
+        (PlayerAction.ToggleCamera, "Pausar ou retomar o player"),
         (PlayerAction.ToggleTopmost, "Alternar sempre no topo"),
         (PlayerAction.HidePlayer, "Ocultar o player"),
         (PlayerAction.ToggleFullscreen, "Alternar tela inteira")
@@ -293,10 +294,41 @@ internal sealed class SettingsViewModel : ObservableObject, IDisposable
     public double ShadowOffsetY { get => Value.Appearance.Shadow.OffsetY; set => Shadow(s => s with { OffsetY = value }); }
 
     public bool BorderEnabled { get => Value.Appearance.Border.Enabled; set => Border(b => b with { Enabled = value }); }
+    public IReadOnlyList<Choice<BorderPreset>> BorderPresets { get; } =
+    [
+        new(BorderPreset.Custom, "Personalizada"),
+        new(BorderPreset.InstagramStories, "Instagram Stories"),
+        new(BorderPreset.CloseFriends, "Melhores amigos"),
+        new(BorderPreset.BrilliantWhite, "Branco brilhante"),
+        new(BorderPreset.Cyberpunk, "Cyberpunk"),
+        new(BorderPreset.Aurora, "Aurora"),
+        new(BorderPreset.Sunset, "Pôr do sol"),
+        new(BorderPreset.Gold, "Ouro"),
+        new(BorderPreset.Ice, "Gelo"),
+        new(BorderPreset.Ruby, "Rubi"),
+        new(BorderPreset.Ocean, "Oceano"),
+        new(BorderPreset.Amethyst, "Ametista"),
+        new(BorderPreset.Flame, "Chama"),
+        new(BorderPreset.Rainbow, "Arco-íris"),
+        new(BorderPreset.Copper, "Cobre")
+    ];
+
+    public Choice<BorderPreset> SelectedBorderPreset
+    {
+        get => BorderPresets.First(choice => choice.Value == Value.Appearance.Border.Preset);
+        set
+        {
+            if (value is not null)
+                Border(b => b with { Preset = value.Value });
+        }
+    }
+
+    public bool IsCustomBorder => Value.Appearance.Border.Preset == BorderPreset.Custom;
+    public bool HasBorderPreset => !IsCustomBorder;
+    public bool AnimateBorderPreset { get => Value.Appearance.Border.AnimatePreset; set => Border(b => b with { AnimatePreset = value }); }
     public string BorderColor { get => Value.Appearance.Border.Color; set => Border(b => b with { Color = value }); }
     public double BorderThickness { get => Value.Appearance.Border.Thickness; set => Border(b => b with { Thickness = value }); }
     public bool NeonEnabled { get => Value.Appearance.Border.Neon.Enabled; set => Neon(n => n with { Enabled = value }); }
-    public bool NeonControlsEnabled => BorderEnabled && NeonEnabled;
     public double NeonOpacity { get => Value.Appearance.Border.Neon.Opacity; set => Neon(n => n with { Opacity = value }); }
     public double NeonBlur { get => Value.Appearance.Border.Neon.BlurRadius; set => Neon(n => n with { BlurRadius = value }); }
     public bool AlwaysOnTop
@@ -365,7 +397,18 @@ internal sealed class SettingsViewModel : ObservableObject, IDisposable
     private void Border(Func<BorderSettings, BorderSettings> edit) => Appearance(a => a with { Border = edit(a.Border) });
     private void Neon(Func<NeonSettings, NeonSettings> edit) => Border(b => b with { Neon = edit(b.Neon) });
 
-    private void OnSettingsChanged(AppSettings previous, bool restorePlacement) => OnPropertyChanged(string.Empty);
+    private void OnSettingsChanged(AppSettings previous, bool restorePlacement)
+    {
+        UpdateCameraAdjustmentRows(previous.Camera.Adjustments);
+        if (previous.Avatar.Images != Value.Avatar.Images)
+            _avatarPhotos = null;
+        if (previous.ImportedLuts != Value.ImportedLuts)
+        {
+            _lutChoices = null;
+            OnPropertyChanged(nameof(LutChoices));
+        }
+        OnPropertyChanged(string.Empty);
+    }
     private void OnNoticeChanged() => OnPropertyChanged(nameof(Notice));
 
     public void Dispose()

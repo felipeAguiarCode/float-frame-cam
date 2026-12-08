@@ -43,10 +43,11 @@ public sealed record ShapeLayout(SizeD Body, CornerRadii Corners, double EffectM
 
         var shadow = appearance.Shadow;
         var border = appearance.Border;
+        var neon = border.ResolveNeon();
         var shadowExtent = shadow.IsVisible()
             ? 2 * shadow.BlurRadius + Math.Max(Math.Abs(shadow.OffsetX), Math.Abs(shadow.OffsetY)) : 0;
-        var neonExtent = border.Enabled && border.Neon.Enabled && border.Neon.Opacity > 0
-            ? 2 * border.Neon.BlurRadius + border.Thickness : 0;
+        var neonExtent = border.Enabled && neon.Enabled && neon.Opacity > 0
+            ? 2 * neon.BlurRadius + border.Thickness : 0;
         var extent = Math.Max(shadowExtent, neonExtent);
         var margin = extent > 0 ? Math.Ceiling(extent + 4) : 0;
         return new ShapeLayout(new SizeD(width, height), corners, margin);

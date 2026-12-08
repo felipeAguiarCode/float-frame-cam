@@ -6,6 +6,7 @@ public sealed record PlayerScene(Guid Id, string Name)
 {
     public AppearanceSettings Appearance { get; init; } = new();
     public CameraSettings Camera { get; init; } = new();
+    public AvatarSettings Avatar { get; init; } = new();
     public WindowSettings Window { get; init; } = new();
     public ShortcutChord? Shortcut { get; init; }
 
@@ -16,6 +17,7 @@ public sealed record PlayerScene(Guid Id, string Name)
         {
             Appearance = settings.Appearance,
             Camera = settings.Camera with { DeviceKey = key },
+            Avatar = settings.Avatar,
             Window = settings.Window
         };
     }
@@ -32,6 +34,7 @@ public sealed record PlayerScene(Guid Id, string Name)
         {
             Appearance = Appearance,
             Camera = Camera with { PreviewResolutions = modes },
+            Avatar = Avatar,
             Window = Window
         };
     }

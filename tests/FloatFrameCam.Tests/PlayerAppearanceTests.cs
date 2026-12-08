@@ -77,6 +77,72 @@ public sealed class PlayerAppearanceTests
         finally { folder.Delete(true); }
     }
 
+    [Theory]
+    [InlineData("", SettingsLoadStatus.Ready, BorderPreset.Custom, true)]
+    [InlineData("\"preset\":\"unknown\",", SettingsLoadStatus.Adjusted, BorderPreset.Custom, true)]
+    [InlineData("\"preset\":\"ice\",", SettingsLoadStatus.Ready, BorderPreset.Ice, true)]
+    [InlineData("\"preset\":\"copper\",\"animatePreset\":false,", SettingsLoadStatus.Ready, BorderPreset.Copper, false)]
+    public async Task LoadAsync_ShouldReadBorderPresetAndAnimationWithLegacyDefaults(
+        string fields, SettingsLoadStatus expectedStatus, BorderPreset expectedPreset, bool expectedAnimation)
+    {
+        var folder = Directory.CreateTempSubdirectory("FloatFrameCam-border-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            await File.WriteAllTextAsync(path, $$"""
+                {
+                  "appearance": { "border": {
+                    {{fields}}
+                    "enabled": true, "color": "#F87E30", "thickness": 6,
+                    "neon": { "enabled": true, "opacity": 0.4, "blurRadius": 21 }
+                  } }
+                }
+                """);
+
+            var result = await new JsonSettingsStore(path).LoadAsync(CancellationToken.None);
+
+            Assert.Equal(expectedStatus, result.Status);
+            Assert.Equal(new BorderSettings
+            {
+                Enabled = true, Preset = expectedPreset, AnimatePreset = expectedAnimation,
+                Color = "#F87E30", Thickness = 6,
+                Neon = new NeonSettings(true, 0.4, 21)
+            }, result.Settings.Appearance.Border);
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(BorderPreset.Custom, true, 0)]
+    [InlineData(BorderPreset.InstagramStories, false, 0)]
+    [InlineData(BorderPreset.InstagramStories, true, 43)]
+    [InlineData(BorderPreset.Aurora, true, 39)]
+    [InlineData(BorderPreset.Sunset, true, 35)]
+    [InlineData(BorderPreset.CloseFriends, true, 37)]
+    [InlineData(BorderPreset.BrilliantWhite, true, 47)]
+    [InlineData(BorderPreset.Cyberpunk, true, 51)]
+    [InlineData(BorderPreset.Gold, true, 33)]
+    [InlineData(BorderPreset.Ice, true, 41)]
+    [InlineData(BorderPreset.Ruby, true, 39)]
+    [InlineData(BorderPreset.Ocean, true, 43)]
+    [InlineData(BorderPreset.Amethyst, true, 47)]
+    [InlineData(BorderPreset.Flame, true, 45)]
+    [InlineData(BorderPreset.Rainbow, true, 43)]
+    [InlineData(BorderPreset.Copper, true, 35)]
+    public void Calculate_WhenBorderStyleChanges_ShouldReserveSpaceForItsVisibleHalo(
+        BorderPreset preset, bool enabled, double effectMargin)
+    {
+        var appearance = new AppearanceSettings
+        {
+            Shadow = new ShadowSettings(Enabled: false),
+            Border = new BorderSettings { Preset = preset, Enabled = enabled }
+        };
+
+        var result = ShapeLayout.Calculate(appearance, new SizeD(1920, 1080));
+
+        Assert.Equal(effectMargin, result.EffectMargin);
+    }
+
     [Fact]
     public async Task SaveAsync_WhenSceneHasCustomCornersAnd3D_ShouldRestoreBoth()
     {

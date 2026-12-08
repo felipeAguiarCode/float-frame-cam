@@ -4,14 +4,26 @@
 
 Windows 11 Pro x64, build 26300. SDK .NET 10.0.303 e runtime publicado .NET 10.0.11. Intel Core 7 150U, 12 processadores lógicos. Intel Graphics com saída ativa de 1920 × 1200 e NVIDIA GeForce MX570 A. Câmeras enumeradas nos ensaios: Integrated Webcam e USB Video. Inno Setup 6.7.4 em modo portátil, obtido da publicação oficial após verificar a assinatura Authenticode de Pyrsys B.V.
 
+## Release 0.3.0
+
+`scripts/publish.ps1 -ReleaseAssets -CollectCoverage -InnoCompiler <caminho do ISCC.exe>` executou o restore bloqueado, compilou sem avisos e executou os 142 testes xUnit com sucesso.
+
+| Verificação | Observado | Status |
+|---|---|---|
+| AC-24, pacote portátil | Os 485 arquivos do ZIP corresponderam por SHA-256 aos arquivos publicados. Conferidos `FloatFrameCam.exe` x64 na raiz e os nomes versionados em `dist/`. | PASS |
+| AC-25, identificação do instalador | O Inno Setup compilou o instalador com o número `0.3.0` do projeto. Os arquivos versionados reproduzem os SHA-256 do instalador e do ZIP locais. O instalador não é assinado. | PASS para os artefatos |
+| Execução da publicação | `dist/FloatFrameCam.exe` exibiu o primeiro quadro da câmera integrada em 1920 × 1080. O teste confirmou liberação da câmera, saída com código 0 e SHA-256 idêntico das preferências antes e depois. | PASS |
+| Instalação em Windows limpo | A compilação do instalador e os metadados foram verificados neste computador. | BLOCKED para o ensaio em Windows limpo |
+
 ## Resultados executados
 
 | Verificação | Observado | Status |
 |---|---|---|
 | Spike WPF/WinRT | O reader apresentou 140 frames de 1920 × 1080 em um recorte circular transparente. Primeiro frame em 1,275 s e encerramento do reader bem-sucedido. | PASS |
 | Restore e build | Restore bloqueado pelos lock files, build Release sem avisos nem erros. O publish usou restore win-x64 self-contained em modo bloqueado. | PASS |
-| Testes do Core | 99 testes passaram em xUnit. Cobertura de 699/733 linhas (95,36%) e 84,31% de ramos. Os testes incluem exportação e leitura do perfil completo, rejeição de JSON inválido e de esquema futuro, adaptação para a câmera local e preservação da pausa. | PASS |
+| Testes do Core | 110 testes passaram em xUnit. Cobertura de 95,72% das linhas e 85,56% dos ramos. Os testes incluem importação de LUT 3D, domínio RGB, validação de entradas e leitura do JSON com cenas que usam cada preset de fábrica. | PASS |
 | Configurações, ensaio anterior | Windows UI Automation navegou pelas sete páginas da lista de ajustes em um perfil isolado, selecionou Quadrado e Hexágono, alterou os raios, restaurou 320 DIP pelo botão e pelo duplo clique e ligou, ajustou e desligou a perspectiva 3D. | PASS |
+| Grupos de Configurações | O WPF confirmou a ordem dos grupos de 3, 4 e 4 opções, a separação de 18 DIP e o fluxo de abrir e voltar em todas as 11 seções. Em 350 × 330 DIP, a rolagem vertical permitiu chegar ao último grupo. | PASS |
 | Importar e exportar | Um ensaio WPF com perfil isolado confirmou a última opção dos Ajustes e usou os seletores nativos para salvar e abrir o JSON. Conferiu confirmação, cancelamento, aplicação e gravação, pausa preservada, rejeição de JSON inválido, arquivo protegido e falha de escrita sem alterar o perfil ativo. | PASS |
 | Barra de Configurações e contraste | Em perfil isolado, a janela respondeu ao teste de área de título do Windows. A automação acionou minimizar, maximizar, restaurar e fechar. O conteúdo maximizado respeitou a barra de tarefas no monitor a 150%. Foram conferidas as cores de 139 textos visíveis entre a página inicial e as sete seções, além dos campos de texto e do nome de uma cena quando selecionada. | PASS |
 | Formato e Efeitos | Um ensaio WPF com perfil isolado abriu a lista de formas com o mouse, selecionou Retângulo customizado e alterou largura e altura independentemente. Confirmou o reset do tamanho por duplo clique, o ajuste do slider por seta, o espelhamento editável em tela inteira e os dois sliders de posição da sombra. | PASS |
@@ -34,6 +46,51 @@ Windows 11 Pro x64, build 26300. SDK .NET 10.0.303 e runtime publicado .NET 10.0
 | CI hospedado | O script usado pelo workflow passou localmente. As execuções hospedadas podem ser consultadas no GitHub. [Windows CI](https://github.com/felipeAguiarCode/float-frame-cam/actions/workflows/windows-ci.yml) | PASS local |
 
 A execução local usou frames reais da webcam. A aplicação e os testes não salvaram imagens ou gravações.
+
+## Predefinições de borda
+
+Verificação em Windows 11 Pro 26300, SDK .NET 10.0.303, com as janelas WPF a 150% e as animações do Windows ativadas.
+
+| Verificação | Observado | Status |
+|---|---|---|
+| Restore, build e testes | Restore com lock files, build Release sem avisos nem erros e 134 testes xUnit aprovados. Os testes cobriram a margem do halo, JSON legado e a preferência de animação no perfil e em cenas. | PASS |
+| AC-31, rotação e cores | A leitura de pixels do WPF confirmou o movimento no traço e no halo externo dos 14 presets, incluindo o reflexo de Branco brilhante, e paletas distintas. O ensaio confirmou o retângulo de 540 × 120 DIP com Instagram Stories e Cyberpunk e a perspectiva 3D com Instagram Stories. | PASS com quadro sintético |
+| AC-31, controles e persistência | O seletor aplicou os 15 estilos. Desmarcar Animar borda congelou o ângulo e os pixels do efeito. Marcar retomou o movimento. A escolha atravessou trocas de preset e persistiu com Arco-íris em perfil isolado. A borda personalizada recuperou a cor e o neon. Ocultar o player, desativar a borda ou entrar em tela inteira suspendeu a animação no fluxo ensaiado. | PASS |
+| AC-24 e AC-25, distribuição desta revisão | `scripts/publish.ps1` gerou `FloatFrameCam.exe`, `FloatFrameCam-win-x64.zip` e `FloatFrameCam-Setup.exe` em `dist/` com Inno Setup portátil 6.7.4. Os 484 arquivos do ZIP correspondem por SHA-256 à publicação. Ambos os executáveis identificam o produto como Float Frame Cam e estão sem assinatura. | PASS para os artefatos locais |
+
+## Ajustes de imagem da câmera
+
+Verificação em Windows 11 Pro 26300, SDK .NET 10.0.303 e WPF a 150%. Os shaders de tom e detalhe foram compilados para `ps_2_0` com o `fxc` do Windows SDK 10.0.26100.
+
+| Verificação | Observado | Status |
+|---|---|---|
+| AC-32, controles e preview | Os 15 sliders apareceram nos grupos Luz, Cor e Detalhe e vinheta. Cada slider alterou pixels do quadro de teste isoladamente, no modo flutuante e em tela inteira. Em tela inteira com proporções diferentes, a vinheta escureceu a periferia da imagem, preservou seu centro e manteve as faixas laterais pretas. | PASS com quadro sintético |
+| AC-32, resets | Um evento de duplo clique roteado passou por cada slider e restaurou seu valor para zero. Redefinir todos restaurou os 15 valores e preservou o LUT, o filtro e a pausa. | PASS |
+| AC-32, efeitos e persistência | O WPF combinou os ajustes com LUT e filtro no modo flutuante. Na transição e em tela inteira, as instâncias dos efeitos dos sliders continuaram ativas. Ao voltar ao modo flutuante, LUT e filtro foram restaurados. A pausa retirou os efeitos do placeholder e retomar a imagem reaplicou os ajustes em tela inteira. O perfil gravado foi recarregado. Os testes xUnit conferiram limites, recuperação de campos inválidos e exportação/importação dos ajustes e das cenas. | PASS |
+| WPF da publicação | O ensaio integrado das bordas e da câmera foi repetido com as DLLs da nova `dist/`. Os 14 presets e os 15 sliders passaram com quadro sintético. | PASS com quadro sintético |
+
+### Alternância durante gravação no OBS
+
+Em 8 de dezembro de 2026, o Float Frame Cam registrou `Unhandled 80004002` às 17h04min51s (UTC−3), durante a gravação do OBS iniciada às 17h04min41s. A captura da câmera continuou até o encerramento do Float Frame Cam às 17h05min01s. O log da exceção contém apenas o HRESULT, por isso o componente de origem permanece indeterminado.
+
+| Verificação | Observado | Status |
+|---|---|---|
+| Captura de janela durante a alternância | OBS 32.2.2 em modo portátil. As DLLs da `dist/` executaram 86 alternâncias no WPF, incluindo 40 trocas durante a animação. O OBS gravou a janela de teste via Windows Graphics Capture a 1920 × 1080 e 30 fps. A análise dos quadros confirmou a mudança de tamanho do conteúdo. | PASS com quadro sintético |
+| Captura de monitor na prévia | Repetidas as 86 alternâncias com captura de monitor via Windows Graphics Capture na prévia do modo estúdio. A gravação registrou somente a janela de teste. A exceção reportada não ocorreu em nenhum dos dois ensaios. | PASS com quadro sintético |
+
+## Avatar
+
+Verificação em Windows 11 Pro 26300, SDK .NET 10.0.303. O ensaio WPF usou arquivos de teste e um servidor HTTP temporário no próprio computador.
+
+| Verificação | Observado | Status |
+|---|---|---|
+| AC-33, formatos e importação | PNG, JPEG e GIF foram carregados do disco. O seletor exibiu o JPEG na orientação EXIF. A importação por URL adicionou uma cópia local e o player exibiu essa cópia depois que o servidor foi desligado. Um endereço `file:` foi rejeitado sem alterar a lista. | PASS |
+| AC-33, GIF | Foram comparados os pixels dos quatro quadros de um GIF com transparência e quadros parciais. O ensaio confirmou composição, descarte, tempos de 60, 110, 90 e 180 ms e reprodução em loop no player. | PASS |
+| AC-33, coleção | Conferidos o intervalo fixo de 1 s, o sorteio de intervalos entre 1 e 2 s, a ausência de repetição imediata e a interrupção de quadros ao parar o player. O perfil foi recarregado com o modo, os tempos e as referências das quatro imagens. | PASS |
+| Fonte e privacidade | Com um adaptador de captura de teste, iniciar em Avatar manteve a webcam desativada, entrar em Avatar a partir do modo webcam liberou a sessão e retornar à webcam respeitou a pausa. Salvamento e importação de cenas conservaram o modo e as referências. A suíte totalizou 141 testes aprovados. | PASS com adaptador de teste |
+| AC-24 e AC-25, distribuição | O publish com Inno Setup portátil 6.7.4 gerou EXE, ZIP e instalador em `dist/`. Os 484 arquivos do ZIP corresponderam à publicação por SHA-256. O ensaio WPF do Avatar passou novamente com as DLLs dessa publicação. | PASS para os artefatos locais |
+
+A composição de GIFs usa os [metadados de quadro do Windows Imaging Component](https://learn.microsoft.com/pt-br/windows/win32/wic/-wic-native-image-format-metadata-queries).
 
 ## Comandos
 
@@ -91,6 +148,10 @@ A webcam entregou 20,02 FPS no intervalo completo de captura em ambas as execuç
 | AC-24, AC-25 | Conferidos o conteúdo do ZIP, metadados, lançamento do player publicado, atalho, instalação local por usuário e desinstalação preservando settings. Repetir em Windows limpo sem SDK, como usuário padrão. | PASS local. BLOCKED para ensaio em Windows limpo |
 | AC-26, AC-27 | No Windows, o duplo clique alternou entre tela inteira e a janela flutuante, e Esc também restaurou a janela. Verificados espelhamento do quadro completo e dimensões independentes do Retângulo customizado. Persistência das dimensões e ajuste da proporção ao monitor foram verificados no Core. | PASS |
 | AC-28 | Exportação e importação executadas pelos seletores do Windows com um perfil isolado. Confirmadas a aplicação, a persistência, a pausa atual e a rejeição de arquivo inválido. | PASS |
+| AC-28, sliders da câmera | Em sessão WPF isolada, os 15 sliders foram alterados, exportados e importados. Os valores do perfil reapareceram na janela já aberta e a aplicação de uma cena restaurou seus valores distintos. O perfil recarregado do disco manteve os ajustes e a pausa local. Os testes automatizados também compararam todo o JSON antes e depois da importação e da reexportação, incluindo atalhos, Avatar, resoluções e dados dos LUTs. | PASS |
+| AC-29 | No WPF, o seletor nativo importou um `.cube` válido, selecionou o LUT e preservou a seleção ao rejeitar um arquivo incompleto. O Core verificou o JSON autossuficiente com uma cena. A inversão RGB e a mistura de 50% passaram com tabelas de 2, 17, 33 e 65 pontos por eixo em três tamanhos de saída. A composição da janela transparente também passou com a tabela de 65 pontos. | PASS |
+| AC-30 | O ensaio WPF confirmou 15 miniaturas e 13 escolhas de LUT de fábrica, incluindo as opções de desativar, com seleção e intensidade persistentes. A leitura dos pixels distinguiu todos os presets e conferiu a inversão do Negativo, intensidade a 50%, P&B suave e Vinheta. Na Integrated Webcam a 1920 × 1080, Processo cruzado e P&B suave foram aplicados juntos, suspensos em tela inteira e restaurados na janela flutuante. O reader teve uma negociação e foi liberado na pausa. | PASS na câmera integrada |
+| LUTs e filtros na USB Video | A câmera negociou 1920 × 1080, mas encerrou sem produzir o primeiro frame no ensaio atual. A versão publicada v0.2.0 apresentou o mesmo comportamento no mesmo teste de captura. | BLOCKED para validação dos efeitos nessa câmera |
 
 ### Testes manuais de desempenho e compatibilidade
 
@@ -102,8 +163,54 @@ A aprovação para distribuição depende de concluir a matriz de hardware da se
 
 ## Ícone
 
-O ícone de câmera minimalista dentro de uma moldura foi criado com o ImageGen integrado. O [PNG matriz](../src/FloatFrameCam.App/Resources/app-icon.png) gera o [ICO do aplicativo](../src/FloatFrameCam.App/Resources/app.ico), com dez tamanhos de 16 a 256 px. Os dez recursos foram conferidos no executável e no instalador. O ICO completo é utilizado pela bandeja.
+O ícone monocromático do Float Frame Cam usa grafite na câmera e na moldura sobre um quadrado arredondado cinza-claro. O ImageGen integrado usou o ícone anterior como referência de composição.
+
+O PNG matriz preserva a transparência fora do quadrado arredondado. O ICO contém dez tamanhos entre 16 e 256 px e serve ao executável, à bandeja, às Configurações e ao instalador. O README no repositório carrega o PNG matriz. A página local e o README da publicação usam cópias desse PNG. [PNG matriz](../src/FloatFrameCam.App/Resources/app-icon.png) · [ICO do aplicativo](../src/FloatFrameCam.App/Resources/app.ico)
+
+O Windows 11 Pro 26300 exibiu o ícone monocromático nos dois executáveis na leitura de 32 px do Explorador. Os dez tamanhos embutidos no aplicativo e no instalador coincidiram byte a byte com o ICO. O WPF decodificou os dez tamanhos do recurso embarcado na publicação. A inspeção visual conferiu 16 e 48 px. O PNG da página local e o PNG do README portátil coincidiram byte a byte com o PNG matriz. O ZIP com 485 arquivos foi conferido por SHA-256.
+
+A conferência posterior leu os ícones dos dois executáveis nas listas do Shell em 16, 32, 48 e 256 px. As imagens extraídas do cache estavam monocromáticas. O Shell recebeu uma notificação direcionada de atualização para cada arquivo da `dist/`. [Notificações de alteração do Shell no Microsoft Learn](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shchangenotify)
 
 ```text
-Use case: logo-brand. Asset: one original Windows app icon for Float Frame Cam, with the clean, compact finish of an iPhone app icon. Center a single bold off-white video-camera silhouette inside a clearly visible mint picture-frame border. The picture frame is a closed horizontal rounded rectangle with a substantial rim and clear space around the camera, so the camera and the surrounding frame both read clearly at 16 pixels. Place the mark on a near-full-bleed deep teal rounded-square app tile with a restrained teal gradient and subtle polish. Straight-on, square canvas, balanced margins, very clean geometry and high contrast. Transparent alpha outside the tile. No lettering, extra graphics, desktop mockup, or watermark.
+Use case: precise-object-edit. Asset: production Windows app icon for Float Frame Cam. The input is the current icon and the exact composition reference. Replace the colored bands on both the video camera and the closed frame with one flat neutral graphite fill (#303030). Make the rounded-square tile a solid neutral light gray (#ECECEC). Use a strictly achromatic grayscale image with equal red, green and blue components throughout. Keep the camera silhouette, thick rounded rectangular frame, relative sizes, open gap, centering and crisp flat graphic style of the input. Render an even transparent margin outside the tile and a clean, smoothly antialiased alpha edge. The wide camera and frame must remain legible in a 16 px Windows tray icon. No embellishment, lighting, gradients, texture, lettering, or additional marks.
+```
+
+## Imagem de demonstração dos filtros
+
+O [JPEG da galeria](../src/FloatFrameCam.App/Resources/filter-preview.jpg) foi gerado com o ImageGen integrado e redimensionado para 480 × 360. A galeria aplica os mesmos filtros do player sobre essa imagem.
+
+```text
+Photorealistic neutral daylight photograph for a webcam color filter gallery demo. Landscape 4:3. A naturally lit street cafe exterior with a muted teal painted doorway and burnt orange chairs, leafy green plant, pale warm-neutral wall and clearly visible architectural straight lines at both sides to reveal a fisheye transformation. Midtones, dark shadows and bright highlights balanced, medium saturation, crisp but natural, no people, no lettering, no logos, no graphic overlays. Center the front door. The exact same single photograph will be processed by the app to show each filter.
+```
+
+## Página de download
+
+A [página estática](../.site/index.html) abre diretamente no navegador. Para testá-la por HTTP local, execute `python -m http.server 8000 --bind 127.0.0.1 --directory .site` na raiz.
+
+| Verificação | Procedimento e evidência | Situação |
+|---|---|---|
+| Layout e galeria | Chrome 158 no Windows 11 em 1440, 1024, 768, 540, 390 e 320 px. Conferidos o layout branco, os botões roxos e a abertura unificada com Veja em uso, lado a lado no desktop e em sequência no celular. O ciclo das quatro abas registrou 3015, 3001 e 3008 ms entre trocas. A navegação por clique foi verificada. | PASS |
+| Oito formas de enquadrar | Conferidos oito WebPs distintos, cada um renderizado com um retrato diferente e recortado pelo player WPF. Os créditos das fotos estão junto à galeria. | PASS |
+| Ângulos e perspectiva 3D | A seção de profundidade aparece imediatamente após Formatos. Conferidas quatro poses num ciclo de 5,2 s, as dimensões intermediárias do recorte e a interpolação da matriz de perspectiva na mesma imagem. A demonstração respeita a preferência de movimento reduzido. | PASS |
+| Tela cheia | Conferida a alternância automática entre miniatura e tela cheia, com dois cliques simulados nos dois sentidos. Os intervalos registrados foram 3017 e 3018 ms. Verificados o controle manual, o retorno por Escape, a pausa com foco e a preferência por movimento reduzido. | PASS |
+| Conteúdo e tutorial | Conferidos os oito recortes e as seções de sombra, filtros e LUTs. A entrada escalonada de títulos e imagens ao rolar foi verificada com e sem movimento reduzido. Links e imagens carregaram via HTTP local e a entrada do tutorial abriu também via `file://`. | PASS |
+| Downloads | `gh release view v0.2.0 --repo felipeAguiarCode/float-frame-cam --json assets`, `gh release download v0.2.0 --repo felipeAguiarCode/float-frame-cam` e `Get-FileHash -Algorithm SHA256`. O instalador e o ZIP correspondem aos hashes informados pelo GitHub. | PASS |
+| Arquivos locais | `node --check` em `.site/gallery.js`, `.site/perspective.js`, `.site/fullscreen-demo.js` e `.site/reveal.js`. Conferidos links, arquivos de imagem e dimensões dos WebPs nas quatro páginas HTML. | PASS |
+
+A [captura do player flutuante](../.site/assets/captura-player-flutuante.webp) no cartão Flutuante ou em tela cheia é uma cópia em WebP sem perdas de `.store/screenshots/preview-0.png`. A [captura em perspectiva](../.site/assets/captura-perspectiva.webp) do tutorial veio de `.store/screenshots/preview-1.png` e a [captura de sombra](../.site/assets/captura-sombra.webp) de `.store/screenshots/preview-3.png`. A [janela de configurações](../.site/assets/captura-ajustes.webp) foi renderizada a partir do binário público v0.2.0. Os [controles 3D](../.site/assets/captura-3d.webp), os [filtros](../.site/assets/captura-filtros.webp) e os [LUTs](../.site/assets/captura-luts.webp) foram renderizados a partir do binário local. Filtros e LUTs aparecem como prévia da versão em desenvolvimento na página.
+
+As cenas ilustrativas usam o retrato de Joshua Brown, recortado e aplicado ao player WPF como quadro de demonstração. A renderização dos recortes foi feita com a webcam desativada. As seções de profundidade 3D e tela cheia usam [o mesmo retrato](../.site/assets/retrato-streaming.webp), com estados e recortes aplicados no navegador. [Foto original](https://www.pexels.com/photo/a-woman-using-headphones-12713399/) · [Licença Pexels](https://www.pexels.com/license/)
+
+A seção [Formatos](../.site/index.html#formatos) usa oito retratos do Pexels, com créditos por formato na própria página. Os arquivos foram recortados individualmente e renderizados com a webcam desativada.
+
+A fonte Inter Variable 4.1 é servida junto à página, com a [licença SIL OFL](../.site/assets/Inter-LICENSE.txt). [Distribuição oficial](https://rsms.me/inter/download/)
+
+A entrada escalonada por seção segue a referência visual da [página do iPhone](https://www.apple.com/br/iphone/).
+
+### Cenário de gameplay
+
+O [cenário ilustrativo de corrida](../.site/assets/gameplay-neon.webp) foi criado com o ImageGen integrado e convertido para WebP com 1600 × 900 px.
+
+```text
+Use case: stylized-concept. Asset type: cinematic landscape backdrop for an original anti-gravity racing game shown within a streamer webcam website demo. Create a single wide, edge-to-edge view like an actual in-engine gameplay screenshot of a fictional, original futuristic racing game, composition 16:9 wide. Camera low above the middle of an elevated raceway streaking through a rainy neon megacity at night. Lower-center-left small original black and chromed anti-gravity racing craft seen from behind, about 22% of frame width with sharp violet exhaust and a few cyan underglow elements. Rich dark architecture, teal and violet illuminated track lane markings, beautiful night lighting, subtle slightly out-of-focus neon bokeh in the far city skyline, careful detail hierarchy and readable track perspective. A luminous cyan-pink bend and visual focal point in left two thirds. Keep right one-third a calm deep indigo, lower contrast with subtle city texture as negative space behind a webcam overlay, no webcam in the generated image. High production values, grounded cinematic materials, vivid electric accents against deep black, stylish editorial video game artwork. No HUD, no interface, no UI frame, no typography, no numbers, no logos, no recognizable real games, no known vehicles or franchise imagery, no watermarks.
 ```

@@ -28,6 +28,7 @@ public partial class SettingsWindow : Window
         SizeChanged += (_, _) => UpdateChromeMargin();
         LocationChanged += (_, _) => UpdateChromeMargin();
         DpiChanged += (_, _) => UpdateChromeMargin();
+        Closed += (_, _) => _avatarImport?.Cancel();
     }
 
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
@@ -64,6 +65,8 @@ public partial class SettingsWindow : Window
     private void RetryCamera(object sender, RoutedEventArgs e) => RetryRequested?.Invoke();
     private void OpenPrivacy(object sender, RoutedEventArgs e) => PrivacyRequested?.Invoke();
 
+    private void ResetCameraAdjustments(object sender, RoutedEventArgs e) => _model.ResetCameraAdjustments();
+
     private void OpenSection(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: TabItem page } button)
@@ -84,12 +87,25 @@ public partial class SettingsWindow : Window
 
     private void ResetSize(object sender, RoutedEventArgs e) => _model.ResetSize();
 
-    private void ResetSizeOnDoubleClick(object sender, MouseButtonEventArgs e)
+    private void ResetSliderOnDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left || e.ClickCount != 2 || !FloatingSizeSlider.IsMouseOver)
+        if (e.ChangedButton != MouseButton.Left || e.ClickCount != 2)
             return;
-        _model.ResetSize();
-        e.Handled = true;
+
+        for (var source = e.OriginalSource as Visual; source is not null; source = VisualTreeHelper.GetParent(source) as Visual)
+        {
+            if (source is not Slider { DataContext: CameraAdjustmentRow adjustment })
+                continue;
+            e.Handled = true;
+            adjustment.Value = 0;
+            return;
+        }
+
+        if (FloatingSizeSlider.IsMouseOver)
+        {
+            _model.ResetSize();
+            e.Handled = true;
+        }
     }
 
     private void ResetPerspective(object sender, RoutedEventArgs e) => _model.ResetPerspective();

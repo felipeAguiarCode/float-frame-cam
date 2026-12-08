@@ -38,10 +38,11 @@ internal sealed class TrayService : IDisposable
         }
     }
 
-    public void Update(bool visible, bool paused)
+    public void Update(bool visible, bool paused, bool avatar)
     {
         _visibility.Text = visible ? "Ocultar player" : "Mostrar player";
-        _pause.Text = paused ? "Retomar câmera" : "Pausar câmera";
+        var verb = paused ? "Retomar" : "Pausar";
+        _pause.Text = avatar ? $"{verb} avatar" : $"{verb} câmera";
     }
 
     public void Dispose()

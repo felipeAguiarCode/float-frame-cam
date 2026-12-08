@@ -119,6 +119,34 @@
         <Setter Property="Margin" Value="20,20,20,22" />
         <Setter Property="TextElement.Foreground" Value="{StaticResource TextPrimary}" />
     </Style>
+    <Style x:Key="FilterTile" TargetType="ListBoxItem">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+        <Setter Property="Margin" Value="0,0,7,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Tile" Background="{StaticResource SettingsCard}"
+                            BorderBrush="{StaticResource SettingsLine}" BorderThickness="2" CornerRadius="9" Padding="4">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Tile" Property="Background" Value="{StaticResource SettingsControl}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource FocusOutline}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource SettingsBlue}" />
+                            <Setter TargetName="Tile" Property="Background" Value="#233548" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style x:Key="PageHeading" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
         <Setter Property="FontSize" Value="32" />

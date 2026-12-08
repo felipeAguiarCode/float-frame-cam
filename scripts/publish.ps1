@@ -1,7 +1,8 @@
 ﻿[CmdletBinding()]
 param(
     [string]$InnoCompiler,
-    [switch]$CollectCoverage
+    [switch]$CollectCoverage,
+    [switch]$ReleaseAssets
 )
 
 $ErrorActionPreference = 'Stop'
@@ -72,6 +73,7 @@ try {
     }
 
     Invoke-Checked $dotnet @('--version')
+    $version = Invoke-Checked $dotnet @('msbuild', $project, '-nologo', '-p:Configuration=Release', '-getProperty:Version')
     Invoke-Checked $dotnet @('restore', $solution, '--locked-mode')
     Invoke-Checked $dotnet @('build', $solution, '-c', 'Release', '--no-restore')
     $tests = @('test', $solution, '-c', 'Release', '--no-build')
@@ -100,7 +102,11 @@ try {
             throw "Arquivo obrigatório ausente na publicação: $name"
         }
     }
-    Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination (Join-Path $dist 'README.md')
+    $readmeIcon = 'src/FloatFrameCam.App/Resources/app-icon.png'
+    $readme = [IO.File]::ReadAllText((Join-Path $root 'README.md'))
+    $readme = $readme.Replace(('src="' + $readmeIcon + '"'), 'src="app-icon.png"')
+    Copy-Item -LiteralPath (Join-Path $root $readmeIcon) -Destination (Join-Path $dist 'app-icon.png')
+    [IO.File]::WriteAllText((Join-Path $dist 'README.md'), $readme)
 
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -128,7 +134,7 @@ try {
         $staging = [IO.Directory]::CreateDirectory((Join-Path ([IO.Path]::GetTempPath()) ("FloatFrameCam-" + [Guid]::NewGuid())))
         try {
             [IO.Compression.ZipFile]::ExtractToDirectory($zip, $staging.FullName)
-            Invoke-Checked $iscc @('/Q', "/DPortableDir=$($staging.FullName)", "/O$dist",
+            Invoke-Checked $iscc @('/Q', "/DPortableDir=$($staging.FullName)", "/DAppVersion=$version", "/O$dist",
                 (Join-Path $root 'installer/FloatFrameCam.iss'))
             $setup = Join-Path $dist $setupName
             if (!(Test-Path -LiteralPath $setup -PathType Leaf)) {
@@ -145,6 +151,17 @@ try {
         }
     } else {
         Write-Host 'BLOCKED  FloatFrameCam-Setup.exe (ISCC.exe indisponível).'
+    }
+    if ($ReleaseAssets) {
+        $baseName = "FloatFrameCam-$version-windows-x64"
+        $releaseZip = Join-Path $dist "$baseName.zip"
+        Copy-Item -LiteralPath $zip -Destination $releaseZip
+        Write-Host "PASS  $releaseZip"
+        if ($iscc) {
+            $releaseInstaller = Join-Path $dist "$baseName.exe"
+            Copy-Item -LiteralPath $setup -Destination $releaseInstaller
+            Write-Host "PASS  $releaseInstaller"
+        }
     }
 } finally {
     Pop-Location

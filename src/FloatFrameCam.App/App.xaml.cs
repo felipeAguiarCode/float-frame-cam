@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
+using FloatFrameCam.App.Avatar;
 using FloatFrameCam.App.Camera;
 using FloatFrameCam.App.Overlay;
 using FloatFrameCam.App.Settings;
@@ -52,17 +53,21 @@ public partial class App : Application
             _camera.Changed += CameraChanged;
             _camera.Failure += failure => _log.Write("WARN", failure.Operation, failure.Code);
             _overlay = new OverlayWindow();
+            _avatarFiles = new AvatarFileStore(Path.Combine(root, "avatars"));
+            _avatarPlayer = new AvatarPlayer(_avatarFiles, image => _overlay.SetFrame(image),
+                message => _overlay.SetAvatarPlaceholder(message));
             _placement = new OverlayPlacement(_overlay);
             _placement.TransitionCompleted += () => Run(UpdateCaptureSelectionAsync);
             MainWindow = _overlay;
             WireOverlay();
 
             _settings.Changed += SettingsChanged;
-            _overlay.IsPaused = _settings.Value.Privacy.ManuallyPaused;
+            _sessionLocked = !SessionDesktop.IsAvailable();
             UpdateWindowPreferences();
-            _overlay.UpdateCamera(_settings.Value.Camera);
+            UpdateOverlayCamera();
             _placement.Restore(_settings.Value.Appearance, _settings.Value.Window);
             _overlay.Show();
+            UpdateAvatarPlayback();
             _instance.Watch(Dispatcher, () => Run(ShowPlayerAsync));
 
             CreateTray();
@@ -72,8 +77,8 @@ public partial class App : Application
             _frameTimer.Tick += async (_, _) => await PresentLatestAsync();
             _log.Write("INFO", "AppStarted");
             var camera = _settings.Value.Camera;
-            await _camera.InitializeAsync(camera.DeviceKey, _overlay.IsPaused, !SessionDesktop.IsAvailable(),
-                camera.PreviewResolutions, _settings.Value.Window.Fullscreen);
+            await _camera.InitializeAsync(camera.DeviceKey, _settings.Value.Privacy.ManuallyPaused, _sessionLocked,
+                camera.PreviewResolutions, _settings.Value.Window.Fullscreen, enabled: !UsesAvatar);
         }
         catch (Exception ex)
         {
@@ -134,14 +139,25 @@ public partial class App : Application
             _placement.Restore(value.Appearance, value.Window);
         else if (previous.Appearance != value.Appearance)
             RepositionAfterMove();
-        if (previous.Camera != value.Camera)
-            _overlay.UpdateCamera(value.Camera);
+        if (previous.Camera != value.Camera || previous.ImportedLuts != value.ImportedLuts)
+            UpdateOverlayCamera();
         if (previous.Window.AlwaysOnTop != value.Window.AlwaysOnTop || fullscreenChanged ||
             previous.Shortcuts != value.Shortcuts)
             UpdateWindowPreferences();
-        if (fullscreenChanged || previous.Camera.DeviceKey != value.Camera.DeviceKey ||
+        if (previous.Avatar != value.Avatar || previous.Privacy != value.Privacy)
+            UpdateAvatarPlayback();
+        if ((previous.Avatar.Mode == AvatarMode.Camera) != (value.Avatar.Mode == AvatarMode.Camera))
+            Run(UpdatePlaybackSourceAsync);
+        else if (fullscreenChanged || previous.Camera.DeviceKey != value.Camera.DeviceKey ||
             previous.Camera.PreviewResolutions != value.Camera.PreviewResolutions)
             Run(UpdateCaptureSelectionAsync);
+    }
+
+    private void UpdateOverlayCamera()
+    {
+        var value = _settings.Value;
+        var lut = value.ImportedLuts.FirstOrDefault(item => item.Id == value.Camera.Looks.ImportedLutId);
+        _overlay.UpdateCamera(value.Camera, lut);
     }
 
     private Task UpdateCaptureSelectionAsync()
@@ -169,12 +185,17 @@ public partial class App : Application
 
     private async Task TogglePauseAsync()
     {
-        var paused = !_overlay.IsPaused;
-        _overlay.IsPaused = paused;
+        if (UsesAvatar)
+        {
+            _avatarPaused = !_avatarPaused;
+            UpdateAvatarPlayback();
+            return;
+        }
+
+        var paused = !_settings.Value.Privacy.ManuallyPaused;
         _settings.Update(s => s with { Privacy = new PrivacySettings(paused) }, debounce: false);
-        UpdateTray();
         await Task.WhenAll(_camera.SetPausedAsync(paused), _settings.FlushAsync(CancellationToken.None));
-        if (paused && _overlay.IsPaused && _settings.HasSaveFailure && !_exiting)
+        if (paused && _settings.Value.Privacy.ManuallyPaused && _settings.HasSaveFailure && !_exiting)
         {
             if (_tray is not null)
                 _tray.ShowSaveFailure();
@@ -194,7 +215,7 @@ public partial class App : Application
         _overlay.Hide();
         if (_placement.IsTransitioning)
             _placement.Restore(_settings.Value.Appearance, _settings.Value.Window);
-        UpdateTray();
+        UpdateAvatarPlayback();
         await _camera.SetVisibleAsync(false);
     }
 
@@ -204,7 +225,7 @@ public partial class App : Application
         {
             _visible = true;
             _overlay.Show();
-            UpdateTray();
+            UpdateAvatarPlayback();
             await _camera.SetVisibleAsync(true);
         }
         else if (!_overlay.Topmost)
@@ -236,6 +257,7 @@ public partial class App : Application
             return;
         _exiting = true;
         _frameTimer.Stop();
+        _avatarPlayer?.Dispose();
         _placement?.StopTransition();
         SystemEvents.SessionSwitch -= SessionChanged;
         SystemEvents.PowerModeChanged -= PowerChanged;

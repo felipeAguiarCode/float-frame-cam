@@ -13,17 +13,23 @@ public static class SettingsValidator
 
     public static AppSettings Validate(AppSettings settings)
     {
+        var luts = settings.ImportedLuts.IsDefaultOrEmpty ? ImmutableArray<ImportedLut>.Empty : settings.ImportedLuts;
+        var validLuts = luts.Where(lut => lut is not null && lut.IsValid()).DistinctBy(lut => lut.Id)
+            .Take(ImportedLut.MaximumLibrarySize).ToImmutableArray();
+        var lutIds = validLuts.Select(lut => lut.Id).ToHashSet();
         var usedKeys = new HashSet<ShortcutChord>();
         var shortcuts = ValidateShortcuts(settings.Shortcuts ?? new(), usedKeys);
         var scenes = settings.Scenes.IsDefaultOrEmpty ? ImmutableArray<PlayerScene>.Empty : settings.Scenes;
         var ids = new HashSet<Guid>();
         var validated = scenes.Where(scene => scene is not null && scene.Id != Guid.Empty &&
             !string.IsNullOrWhiteSpace(scene.Name) && ids.Add(scene.Id))
-            .Select(scene => ValidateScene(scene, usedKeys)).ToImmutableArray();
-        return ValidatePlayer(settings) with
+            .Select(scene => ValidateScene(scene, usedKeys, lutIds)).ToImmutableArray();
+        return ValidatePlayer(settings, lutIds) with
         {
+            Avatar = ValidateAvatar(settings.Avatar),
             Shortcuts = shortcuts,
-            Scenes = validated.SequenceEqual(scenes) ? scenes : validated
+            Scenes = validated.SequenceEqual(scenes) ? scenes : validated,
+            ImportedLuts = validLuts.SequenceEqual(luts) ? luts : validLuts
         };
     }
 
@@ -44,20 +50,45 @@ public static class SettingsValidator
         return result;
     }
 
-    private static PlayerScene ValidateScene(PlayerScene scene, HashSet<ShortcutChord> used)
+    private static PlayerScene ValidateScene(PlayerScene scene, HashSet<ShortcutChord> used, HashSet<Guid> lutIds)
     {
-        var player = ValidatePlayer(new AppSettings { Appearance = scene.Appearance, Camera = scene.Camera, Window = scene.Window });
+        var player = ValidatePlayer(new AppSettings { Appearance = scene.Appearance, Camera = scene.Camera, Window = scene.Window }, lutIds);
         return scene with
         {
             Name = scene.Name.Trim(),
             Appearance = player.Appearance,
             Camera = player.Camera,
+            Avatar = ValidateAvatar(scene.Avatar),
             Window = player.Window,
             Shortcut = scene.Shortcut is { } chord && chord.IsValid() && used.Add(chord) ? chord : null
         };
     }
 
-    private static AppSettings ValidatePlayer(AppSettings settings)
+    private static AvatarSettings ValidateAvatar(AvatarSettings? avatar)
+    {
+        avatar ??= new();
+        var originals = avatar.Images.IsDefault ? [] : avatar.Images;
+        var images = originals.Where(image => image is not null && image.Id != Guid.Empty)
+            .DistinctBy(image => image.Id).Take(AvatarSettings.MaximumImages).Select(image =>
+            {
+                var name = string.IsNullOrWhiteSpace(image.Name) ? "Imagem" : image.Name.Trim();
+                return image with { Name = name.Length <= 120 ? name : name[..120] };
+            }).ToImmutableArray();
+        var minimum = Math.Clamp(avatar.MinimumRandomSeconds, AvatarSettings.MinimumSeconds, AvatarSettings.MaximumSeconds);
+        return avatar with
+        {
+            Mode = Enum.IsDefined(avatar.Mode) ? avatar.Mode : AvatarMode.Camera,
+            Timing = Enum.IsDefined(avatar.Timing) ? avatar.Timing : AvatarTiming.Fixed,
+            FixedSeconds = Math.Clamp(avatar.FixedSeconds, AvatarSettings.MinimumSeconds, AvatarSettings.MaximumSeconds),
+            MinimumRandomSeconds = minimum,
+            MaximumRandomSeconds = Math.Clamp(avatar.MaximumRandomSeconds, minimum, AvatarSettings.MaximumSeconds),
+            Images = !avatar.Images.IsDefault && images.SequenceEqual(originals) ? originals : images,
+            SelectedImageId = images.Any(image => image.Id == avatar.SelectedImageId)
+                ? avatar.SelectedImageId : images.FirstOrDefault()?.Id
+        };
+    }
+
+    private static AppSettings ValidatePlayer(AppSettings settings, HashSet<Guid> lutIds)
     {
         var appearance = settings.Appearance ?? new();
         var shadow = appearance.Shadow ?? new();
@@ -65,6 +96,8 @@ public static class SettingsValidator
         var neon = border.Neon ?? new();
         var perspective = appearance.Perspective ?? new();
         var camera = settings.Camera ?? new();
+        var looks = camera.Looks ?? new();
+        var importedLut = looks.ImportedLutId is { } lutId && lutIds.Contains(lutId) ? lutId : (Guid?)null;
         var modes = camera.PreviewResolutions ?? ImmutableDictionary<string, PreviewResolution>.Empty;
         var window = settings.Window ?? new();
         var position = window.Position;
@@ -101,6 +134,7 @@ public static class SettingsValidator
                 },
                 Border = border with
                 {
+                    Preset = Enum.IsDefined(border.Preset) ? border.Preset : BorderPreset.Custom,
                     Color = IsRgb(border.Color) ? border.Color.ToUpperInvariant() : "#00CAFD",
                     Thickness = Range(border.Thickness, 3, 1, 12),
                     Neon = neon with
@@ -112,6 +146,15 @@ public static class SettingsValidator
             },
             Camera = camera with
             {
+                Adjustments = ValidateAdjustments(camera.Adjustments ?? new()),
+                Looks = looks with
+                {
+                    Lut = importedLut is null && Enum.IsDefined(looks.Lut) ? looks.Lut : LutPreset.None,
+                    ImportedLutId = importedLut,
+                    LutIntensity = Range(looks.LutIntensity, 1, 0, 1),
+                    Filter = Enum.IsDefined(looks.Filter) ? looks.Filter : FilterPreset.None,
+                    FilterIntensity = Range(looks.FilterIntensity, 1, 0, 1)
+                },
                 DeviceKey = string.IsNullOrWhiteSpace(camera.DeviceKey) ? null : camera.DeviceKey,
                 Zoom = Range(camera.Zoom, 1, 1, 3),
                 PanX = Range(camera.PanX, 0, -1, 1),
@@ -127,6 +170,31 @@ public static class SettingsValidator
                     ? position with { X = Range(position.X, 0, 0, 1), Y = Range(position.Y, 0, 0, 1) }
                     : null
             }
+        };
+    }
+
+    private static CameraAdjustments ValidateAdjustments(CameraAdjustments adjustments)
+    {
+        static double Signed(double value) => Range(value, 0, CameraAdjustments.SignedMinimum, CameraAdjustments.Maximum);
+        static double Strength(double value) => Range(value, 0, 0, CameraAdjustments.Maximum);
+
+        return adjustments with
+        {
+            Exposure = Signed(adjustments.Exposure),
+            Luminosity = Signed(adjustments.Luminosity),
+            Highlights = Signed(adjustments.Highlights),
+            Shadows = Signed(adjustments.Shadows),
+            Contrast = Signed(adjustments.Contrast),
+            Brightness = Signed(adjustments.Brightness),
+            BlackPoint = Signed(adjustments.BlackPoint),
+            Saturation = Signed(adjustments.Saturation),
+            Vibrance = Signed(adjustments.Vibrance),
+            Warmth = Signed(adjustments.Warmth),
+            Tint = Signed(adjustments.Tint),
+            Sharpness = Strength(adjustments.Sharpness),
+            Definition = Strength(adjustments.Definition),
+            NoiseReduction = Strength(adjustments.NoiseReduction),
+            Vignette = Strength(adjustments.Vignette)
         };
     }
 }

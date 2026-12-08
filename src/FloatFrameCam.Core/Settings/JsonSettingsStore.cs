@@ -216,6 +216,8 @@ public sealed class JsonSettingsStore(string path) : ISettingsStore
                     Border = new BorderSettings
                     {
                         Enabled = Read("appearance.border.enabled", border.Enabled),
+                        Preset = Read("appearance.border.preset", border.Preset),
+                        AnimatePreset = Read("appearance.border.animatePreset", border.AnimatePreset),
                         Color = Read("appearance.border.color", border.Color),
                         Thickness = Read("appearance.border.thickness", border.Thickness),
                         Neon = new NeonSettings(Read("appearance.border.neon.enabled", neon.Enabled),
@@ -226,16 +228,43 @@ public sealed class JsonSettingsStore(string path) : ISettingsStore
                 Camera = new CameraSettings(Read("camera.deviceKey", camera.DeviceKey), Read("camera.mirror", camera.Mirror),
                     Read("camera.zoom", camera.Zoom), Read("camera.panX", camera.PanX), Read("camera.panY", camera.PanY))
                 {
-                    PreviewResolutions = ReadPreviewResolutions()
+                    PreviewResolutions = ReadPreviewResolutions(),
+                    Looks = Read("camera.looks", camera.Looks),
+                    Adjustments = ReadCameraAdjustments()
                 },
                 Window = new WindowSettings(Read("window.alwaysOnTop", defaults.Window.AlwaysOnTop), monitor is not null
                     ? new WindowPosition(monitor, Read("window.position.x", 0d), Read("window.position.y", 0d))
                     : null, Read("window.fullscreenSquare", false)),
+                Avatar = ReadAvatar(defaults.Avatar),
                 Privacy = new PrivacySettings(Read("privacy.manuallyPaused", false)),
                 Shortcuts = Read("shortcuts", defaults.Shortcuts),
-                Scenes = Read("scenes", defaults.Scenes)
+                Scenes = Read("scenes", defaults.Scenes),
+                ImportedLuts = Read("importedLuts", defaults.ImportedLuts)
             };
         }
+
+        private AvatarSettings ReadAvatar(AvatarSettings fallback) =>
+            Read<JsonElement>("avatar", default).ValueKind == JsonValueKind.Undefined
+                ? fallback : Read("avatar", fallback with { Mode = AvatarMode.Photo });
+
+        private CameraAdjustments ReadCameraAdjustments() => new()
+        {
+            Exposure = Read("camera.adjustments.exposure", 0d),
+            Luminosity = Read("camera.adjustments.luminosity", 0d),
+            Highlights = Read("camera.adjustments.highlights", 0d),
+            Shadows = Read("camera.adjustments.shadows", 0d),
+            Contrast = Read("camera.adjustments.contrast", 0d),
+            Brightness = Read("camera.adjustments.brightness", 0d),
+            BlackPoint = Read("camera.adjustments.blackPoint", 0d),
+            Saturation = Read("camera.adjustments.saturation", 0d),
+            Vibrance = Read("camera.adjustments.vibrance", 0d),
+            Warmth = Read("camera.adjustments.warmth", 0d),
+            Tint = Read("camera.adjustments.tint", 0d),
+            Sharpness = Read("camera.adjustments.sharpness", 0d),
+            Definition = Read("camera.adjustments.definition", 0d),
+            NoiseReduction = Read("camera.adjustments.noiseReduction", 0d),
+            Vignette = Read("camera.adjustments.vignette", 0d)
+        };
 
         private CornerRadii? ReadCorners(string path, CornerRadii fallback)
         {

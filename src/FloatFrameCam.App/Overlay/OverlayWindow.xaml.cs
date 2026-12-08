@@ -1,10 +1,13 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using FloatFrameCam.App.Camera;
 using FloatFrameCam.App.Windows;
 using FloatFrameCam.Core.Camera;
 using FloatFrameCam.Core.Geometry;
@@ -15,13 +18,21 @@ namespace FloatFrameCam.App.Overlay;
 public partial class OverlayWindow : Window
 {
     private sealed record Transition(ShapeLayout Floating, SizeD Fullscreen);
+    private static readonly CameraSettings AvatarFraming = new(Mirror: false);
 
     private readonly SolidColorBrush _backdrop = new();
+    private readonly RotateTransform _borderRotation = new(0, 0.5, 0.5);
+    private bool _isBorderRotating;
     private ShapeLayout? _layout;
     private AppearanceSettings? _appearance;
     private Transition? _transition;
     private double _fullscreenAmount;
     private CameraSettings _camera = new();
+    private ImportedLut? _importedLut;
+    private ColorLutEffect? _colorLut;
+    private VideoLookEffect? _videoLook;
+    private CameraToneEffect? _cameraTone;
+    private CameraDetailEffect? _cameraDetail;
     private PointD? _dragAnchor;
     private RectD _dragBounds;
     private bool _dragging;
@@ -36,6 +47,7 @@ public partial class OverlayWindow : Window
     internal event Action<int>? ResizeRequested;
     internal bool CanHide { get; set; }
     internal bool IsPaused { get; set; }
+    internal bool IsAvatarSource { get; set; }
     internal bool AlwaysOnTopPreference { get; set; }
     internal ShortcutSettings Shortcuts { get; set; } = new();
     internal bool IsDragging => _dragging;
@@ -48,6 +60,15 @@ public partial class OverlayWindow : Window
         Body.Background = _backdrop;
         _perspective = new PerspectivePresenter(CompositionRoot, FlatSurface, Body);
         AutomationProperties.SetName(Privacy, "Abrir configurações de privacidade da câmera");
+        IsVisibleChanged += (_, _) => UpdateBorderAnimation();
+        SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+        _borderRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+        base.OnClosed(e);
     }
 
     internal void ApplyAppearance(AppearanceSettings appearance, ShapeLayout layout, bool fullscreen = false)
@@ -90,6 +111,7 @@ public partial class OverlayWindow : Window
         if (_appearance == appearance)
             return;
 
+        var previousBorder = _appearance?.Border;
         _appearance = appearance;
         var shadow = appearance.Shadow;
         var shadowBrush = new SolidColorBrush(ParseColor(shadow.Color));
@@ -101,15 +123,52 @@ public partial class OverlayWindow : Window
             ? new BlurEffect { Radius = shadow.BlurRadius, KernelType = KernelType.Gaussian } : null;
 
         var border = appearance.Border;
-        var borderBrush = new SolidColorBrush(ParseColor(border.Color));
-        borderBrush.Freeze();
-        BorderStroke.Stroke = borderBrush;
+        if (previousBorder != border)
+            ApplyBorderStyle(border, previousBorder);
+    }
+
+    private void ApplyBorderStyle(BorderSettings border, BorderSettings? previous)
+    {
+        if (previous?.Preset != border.Preset || (border.Preset == BorderPreset.Custom && previous.Color != border.Color))
+            BorderStroke.Stroke = Neon.Stroke = BorderBrushes.Create(border, _borderRotation);
+
         // The body clip retains the inner half of this centered stroke.
-        BorderStroke.StrokeThickness = border.Thickness * 2;
-        Neon.Stroke = borderBrush;
-        Neon.StrokeThickness = 2 * border.Thickness;
-        Neon.Effect = border.Enabled && border.Neon.Enabled && border.Neon.BlurRadius > 0
-            ? new BlurEffect { Radius = border.Neon.BlurRadius, KernelType = KernelType.Gaussian } : null;
+        BorderStroke.StrokeThickness = Neon.StrokeThickness = border.Thickness * 2;
+        var neon = border.ResolveNeon();
+        Neon.Effect = border.Enabled && neon.Enabled && neon.BlurRadius > 0
+            ? new BlurEffect { Radius = neon.BlurRadius, KernelType = KernelType.Gaussian } : null;
+    }
+
+    private void OnSystemParameterChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+            UpdateBorderAnimation();
+    }
+
+    private void UpdateBorderAnimation()
+    {
+        var rotate = IsVisible && _fullscreenAmount < 1 &&
+            _appearance?.Border is { Enabled: true, AnimatePreset: true } &&
+            ReferenceEquals(BorderStroke.Stroke?.RelativeTransform, _borderRotation) &&
+            SystemParameters.ClientAreaAnimation;
+        if (_isBorderRotating == rotate)
+            return;
+
+        _isBorderRotating = rotate;
+        var angle = _borderRotation.Angle % 360;
+        if (rotate)
+        {
+            var animation = new DoubleAnimation(angle, angle + 360, TimeSpan.FromSeconds(4))
+            {
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+            _borderRotation.BeginAnimation(RotateTransform.AngleProperty, animation);
+        }
+        else
+        {
+            _borderRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+            _borderRotation.Angle = angle;
+        }
     }
 
     private void RenderBody(RectD bounds, CornerRadii corners, double margin, double fullscreenAmount)
@@ -124,8 +183,8 @@ public partial class OverlayWindow : Window
         Canvas.SetTop(CompositionRoot, bounds.Y - margin);
         Canvas.SetLeft(Surface, margin);
         Canvas.SetTop(Surface, margin);
-        Body.Width = bounds.Width;
-        Body.Height = bounds.Height;
+        Body.Width = VideoSurface.Width = ColorSurface.Width = bounds.Width;
+        Body.Height = VideoSurface.Height = ColorSurface.Height = bounds.Height;
         _backdrop.Color = Color.FromRgb((byte)(21 * floatingAmount), (byte)(23 * floatingAmount), (byte)(26 * floatingAmount));
 
         var shape = PlayerGeometry.Create(new SizeD(bounds.Width, bounds.Height), corners, appearance.Shape, fullscreenAmount);
@@ -138,10 +197,12 @@ public partial class OverlayWindow : Window
         Shadow.Visibility = VisibilityFor(floatingAmount > 0 && shadow.IsVisible());
         Shadow.Opacity = shadow.Opacity * floatingAmount;
         var border = appearance.Border;
+        var neon = border.ResolveNeon();
         BorderStroke.Visibility = VisibilityFor(floatingAmount > 0 && border.Enabled);
         BorderStroke.Opacity = floatingAmount;
-        Neon.Visibility = VisibilityFor(floatingAmount > 0 && border.Enabled && border.Neon.Enabled && border.Neon.Opacity > 0);
-        Neon.Opacity = border.Neon.Opacity * floatingAmount;
+        Neon.Visibility = VisibilityFor(floatingAmount > 0 && border.Enabled && neon.Enabled && neon.Opacity > 0);
+        Neon.Opacity = neon.Opacity * floatingAmount;
+        UpdateBorderAnimation();
         var perspective = appearance.Perspective;
         if (perspective.Enabled && floatingAmount is > 0 and < 1)
             perspective = perspective with
@@ -152,12 +213,18 @@ public partial class OverlayWindow : Window
             };
         _perspective.Update(perspective, visual, fullscreenAmount == 1);
         ApplyCrop();
+        ApplyVideoLook();
     }
 
-    internal void UpdateCamera(CameraSettings camera)
+    internal void UpdateCamera(CameraSettings camera, ImportedLut? importedLut)
     {
+        var cropChanged = camera.Mirror != _camera.Mirror || camera.Zoom != _camera.Zoom ||
+            camera.PanX != _camera.PanX || camera.PanY != _camera.PanY;
         _camera = camera;
-        ApplyCrop();
+        _importedLut = importedLut;
+        if (cropChanged)
+            ApplyCrop();
+        ApplyVideoLook();
     }
 
     internal void SetFrame(ImageSource source)
@@ -167,6 +234,7 @@ public partial class OverlayWindow : Window
         VideoImage.Source = source;
         Placeholder.Visibility = Visibility.Collapsed;
         ApplyCrop();
+        ApplyVideoLook();
     }
 
     internal void SetCameraState(CameraState state, bool preserveFrame = false)
@@ -175,8 +243,6 @@ public partial class OverlayWindow : Window
         if (state == CameraState.Running && preserveFrame)
             return;
 
-        VideoImage.Source = null;
-        Placeholder.Visibility = Visibility.Visible;
         var (label, action) = state switch
         {
             CameraState.Paused => ("Câmera pausada", "Retomar"),
@@ -188,10 +254,73 @@ public partial class OverlayWindow : Window
             CameraState.Starting or CameraState.Running => ("Abrindo câmera…", null),
             _ => ("Câmera desligada", null)
         };
+        SetPlaceholder(label, action, state == CameraState.PermissionDenied);
+    }
+
+    internal void SetAvatarPlaceholder(string label, bool paused = false)
+    {
+        _state = paused ? CameraState.Paused : CameraState.Stopped;
+        SetPlaceholder(label, paused ? "Retomar" : null, privacy: false);
+    }
+
+    private void SetPlaceholder(string label, string? action, bool privacy)
+    {
+        VideoImage.Source = null;
+        ApplyVideoLook();
+        Placeholder.Visibility = Visibility.Visible;
         Message.Text = label;
         Recovery.Content = action;
         Recovery.Visibility = VisibilityFor(action is not null);
-        Privacy.Visibility = VisibilityFor(state == CameraState.PermissionDenied);
+        Privacy.Visibility = VisibilityFor(privacy);
+    }
+
+    private void ApplyVideoLook()
+    {
+        var looks = _camera.Looks;
+        var hasFrame = VideoImage.Source is not null;
+        ApplyCameraAdjustments(hasFrame && !IsAvatarSource);
+        var floatingAmount = hasFrame ? 1 - _fullscreenAmount : 0;
+        var lutIntensity = looks.LutIntensity * floatingAmount;
+        if (lutIntensity > 0 && (_importedLut is not null || looks.Lut != LutPreset.None))
+        {
+            _colorLut ??= new ColorLutEffect();
+            _colorLut.Update(looks.Lut, _importedLut, lutIntensity);
+        }
+        else
+            _colorLut = null;
+        ColorSurface.Effect = _colorLut;
+
+        var filterIntensity = looks.FilterIntensity * floatingAmount;
+        if (filterIntensity > 0 && looks.Filter != FilterPreset.None)
+        {
+            _videoLook ??= new VideoLookEffect();
+            _videoLook.Update(looks.Filter, filterIntensity, Body.Width, Body.Height);
+        }
+        else
+            _videoLook = null;
+        VideoSurface.Effect = _videoLook;
+    }
+
+    private void ApplyCameraAdjustments(bool active)
+    {
+        var adjustments = _camera.Adjustments;
+        if (active && adjustments.HasTone())
+        {
+            _cameraTone ??= new CameraToneEffect();
+            _cameraTone.Update(adjustments);
+        }
+        else
+            _cameraTone = null;
+        ToneSurface.Effect = _cameraTone;
+
+        if (active && adjustments.HasDetail())
+        {
+            _cameraDetail ??= new CameraDetailEffect();
+            _cameraDetail.Update(adjustments, DetailSurface.Width, DetailSurface.Height);
+        }
+        else
+            _cameraDetail = null;
+        DetailSurface.Effect = _cameraDetail;
     }
 
     private void ApplyCrop()
@@ -201,22 +330,30 @@ public partial class OverlayWindow : Window
 
         var frame = new SizeD(source.Width, source.Height);
         var dest = FrameBounds(frame);
-        Canvas.SetLeft(VideoImage, dest.X);
-        Canvas.SetTop(VideoImage, dest.Y);
+        // Keep the adjustment shaders on the visible video, including when the viewport is letterboxed.
+        var left = Math.Max(0, dest.X);
+        var top = Math.Max(0, dest.Y);
+        Canvas.SetLeft(ToneSurface, left);
+        Canvas.SetTop(ToneSurface, top);
+        ToneSurface.Width = DetailSurface.Width = Math.Max(0, Math.Min(Body.Width, dest.Right) - left);
+        ToneSurface.Height = DetailSurface.Height = Math.Max(0, Math.Min(Body.Height, dest.Bottom) - top);
+        Canvas.SetLeft(VideoImage, dest.X - left);
+        Canvas.SetTop(VideoImage, dest.Y - top);
         VideoImage.Width = dest.Width;
         VideoImage.Height = dest.Height;
-        VideoImage.RenderTransform = _camera.Mirror ? new ScaleTransform(-1, 1) : Transform.Identity;
+        VideoImage.RenderTransform = !IsAvatarSource && _camera.Mirror ? new ScaleTransform(-1, 1) : Transform.Identity;
     }
 
     private RectD FrameBounds(SizeD frame)
     {
+        var camera = IsAvatarSource ? AvatarFraming : _camera;
         if (_transition is not { } transition)
             return (_fullscreen
-                ? VideoCrop.FitFrame(frame, _layout!.Body, _camera.Mirror)
-                : VideoCrop.Calculate(frame, _layout!.Body, _camera)).Destination;
+                ? VideoCrop.FitFrame(frame, _layout!.Body, camera.Mirror)
+                : VideoCrop.Calculate(frame, _layout!.Body, camera)).Destination;
 
-        var floating = VideoCrop.Calculate(frame, transition.Floating.Body, _camera).Destination;
-        var fullscreen = VideoCrop.FitFrame(frame, transition.Fullscreen, _camera.Mirror).Destination;
+        var floating = VideoCrop.Calculate(frame, transition.Floating.Body, camera).Destination;
+        var fullscreen = VideoCrop.FitFrame(frame, transition.Fullscreen, camera.Mirror).Destination;
         return floating.Interpolate(fullscreen, _fullscreenAmount);
     }
 
@@ -350,7 +487,9 @@ public partial class OverlayWindow : Window
 
     private void UpdateMenu(object sender, RoutedEventArgs e)
     {
-        PauseAction.Header = IsPaused ? "Retomar câmera" : "Pausar câmera";
+        var verb = IsPaused ? "Retomar" : "Pausar";
+        PauseAction.Header = IsAvatarSource ? $"{verb} avatar" : $"{verb} câmera";
+        FullscreenAction.Header = IsAvatarSource ? "Avatar em tela inteira" : "Câmera em tela inteira";
         TopAction.IsChecked = AlwaysOnTopPreference;
         FullscreenAction.IsChecked = _fullscreen;
         HideAction.IsEnabled = CanHide;

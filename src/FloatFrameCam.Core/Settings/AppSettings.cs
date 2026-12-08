@@ -19,12 +19,39 @@ public sealed record NeonSettings(bool Enabled = false, double Opacity = 0.75, d
 public sealed record PerspectiveSettings(bool Enabled = false, double Yaw = 24, double Pitch = -5,
     double Roll = 0, double Strength = 0.5);
 
+public enum BorderPreset
+{
+    Custom, InstagramStories, Aurora, Sunset, CloseFriends, BrilliantWhite, Cyberpunk, Gold, Ice, Ruby,
+    Ocean, Amethyst, Flame, Rainbow, Copper
+}
+
 public sealed record BorderSettings
 {
     public bool Enabled { get; init; }
+    public BorderPreset Preset { get; init; }
+    public bool AnimatePreset { get; init; } = true;
     public string Color { get; init; } = "#00CAFD";
     public double Thickness { get; init; } = 3;
     public NeonSettings Neon { get; init; } = new();
+
+    public NeonSettings ResolveNeon() => Preset switch
+    {
+        BorderPreset.InstagramStories => new(true, 1, 18),
+        BorderPreset.Aurora => new(true, 0.75, 16),
+        BorderPreset.Sunset => new(true, 0.75, 14),
+        BorderPreset.CloseFriends => new(true, 0.9, 15),
+        BorderPreset.BrilliantWhite => new(true, 1, 20),
+        BorderPreset.Cyberpunk => new(true, 1, 22),
+        BorderPreset.Gold => new(true, 0.75, 13),
+        BorderPreset.Ice => new(true, 0.8, 17),
+        BorderPreset.Ruby => new(true, 0.9, 16),
+        BorderPreset.Ocean => new(true, 0.9, 18),
+        BorderPreset.Amethyst => new(true, 0.95, 20),
+        BorderPreset.Flame => new(true, 1, 19),
+        BorderPreset.Rainbow => new(true, 0.85, 18),
+        BorderPreset.Copper => new(true, 0.8, 14),
+        _ => Neon
+    };
 }
 
 public sealed record AppearanceSettings
@@ -77,6 +104,8 @@ public sealed record CameraSettings(string? DeviceKey = null, bool Mirror = true
 {
     public ImmutableDictionary<string, PreviewResolution> PreviewResolutions { get; init; } =
         ImmutableDictionary<string, PreviewResolution>.Empty;
+    public VideoLooks Looks { get; init; } = new();
+    public CameraAdjustments Adjustments { get; init; } = new();
 }
 
 public sealed record WindowPosition(string MonitorKey, double X, double Y);
@@ -90,17 +119,21 @@ public sealed record AppSettings
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public AppearanceSettings Appearance { get; init; } = new();
     public CameraSettings Camera { get; init; } = new();
+    public AvatarSettings Avatar { get; init; } = new();
     public WindowSettings Window { get; init; } = new();
     public PrivacySettings Privacy { get; init; } = new();
     public ShortcutSettings Shortcuts { get; init; } = new();
     public ImmutableArray<PlayerScene> Scenes { get; init; } = [];
+    public ImmutableArray<ImportedLut> ImportedLuts { get; init; } = [];
 
     public AppSettings ResetAppearance() => new()
     {
         Camera = new CameraSettings(DeviceKey: Camera.DeviceKey) { PreviewResolutions = Camera.PreviewResolutions },
+        Avatar = Avatar,
         Window = new WindowSettings(Position: Window.Position),
         Privacy = Privacy,
         Shortcuts = Shortcuts,
-        Scenes = Scenes
+        Scenes = Scenes,
+        ImportedLuts = ImportedLuts
     };
 }

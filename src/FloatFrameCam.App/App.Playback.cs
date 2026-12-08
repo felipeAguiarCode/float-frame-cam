@@ -43,20 +43,21 @@ public partial class App
             _frameTimer.Stop();
         }
 
-        _overlay.SetCameraState(_camera.State, preserveFrame: true);
+        if (!UsesAvatar)
+            _overlay.SetCameraState(_camera.State, preserveFrame: true);
         _settingsModel.SetCameraStatus(_camera.State, _resolution, _camera.ResolvedDeviceKey);
     }
 
     private async Task PresentLatestAsync()
     {
         var now = Stopwatch.GetTimestamp();
-        if (_polling || _exiting || now < _nextPresentation)
+        if (_polling || _exiting || UsesAvatar || now < _nextPresentation)
             return;
         _polling = true;
         try
         {
             using var frame = await _camera.PollAsync();
-            if (frame is null || _exiting)
+            if (frame is null || _exiting || UsesAvatar || !_camera.CaptureRequested)
                 return;
             var bitmap = _presenter.Present(frame);
             _overlay.SetFrame(bitmap);

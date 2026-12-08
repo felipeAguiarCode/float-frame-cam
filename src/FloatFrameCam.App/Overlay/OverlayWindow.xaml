@@ -16,8 +16,14 @@
                   PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="ContinueDrag"
                   PreviewMouseLeftButtonUp="EndDrag" LostMouseCapture="LoseDrag"
                   PreviewKeyDown="HandleKeys" PreviewMouseWheel="ResizeWithWheel">
-                <Canvas ClipToBounds="True" IsHitTestVisible="False">
-                    <Image x:Name="VideoImage" Stretch="Fill" RenderTransformOrigin="0.5,0.5" />
+                <Canvas x:Name="VideoSurface" Background="Transparent" ClipToBounds="True" IsHitTestVisible="False">
+                    <Canvas x:Name="ColorSurface" Background="Transparent" ClipToBounds="True">
+                        <Canvas x:Name="ToneSurface" Background="Transparent" ClipToBounds="True">
+                            <Canvas x:Name="DetailSurface" Background="Transparent" ClipToBounds="True">
+                                <Image x:Name="VideoImage" Stretch="Fill" RenderTransformOrigin="0.5,0.5" />
+                            </Canvas>
+                        </Canvas>
+                    </Canvas>
                 </Canvas>
                 <StackPanel x:Name="Placeholder" HorizontalAlignment="Center" VerticalAlignment="Center"
                             Margin="14,0" MaxWidth="240">

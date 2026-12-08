@@ -11,7 +11,7 @@
     <RootNamespace>FloatFrameCam.App</RootNamespace>
     <Product>Float Frame Cam</Product>
     <Title>Float Frame Cam</Title>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <ApplicationIcon Condition="Exists('Resources/app.ico')">Resources/app.ico</ApplicationIcon>
@@ -20,6 +20,11 @@
     <ProjectReference Include="../FloatFrameCam.Core/FloatFrameCam.Core.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" GeneratePathProperty="true" />
     <Resource Include="Resources/app.ico" Condition="Exists('Resources/app.ico')" />
+    <Resource Include="Camera/Shaders/VideoLook.ps" />
+    <Resource Include="Camera/Shaders/ColorLut.ps" />
+    <Resource Include="Camera/Shaders/CameraTone.ps" />
+    <Resource Include="Camera/Shaders/CameraDetail.ps" />
+    <Resource Include="Resources/filter-preview.jpg" />
   </ItemGroup>
   <Target Name="IncludeDependencyLicenses" AfterTargets="ComputeFilesToPublish">
     <ItemGroup>

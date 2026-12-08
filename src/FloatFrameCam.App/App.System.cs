@@ -33,7 +33,7 @@ public partial class App
         }
     }
 
-    private void UpdateTray() => _tray?.Update(_visible, _overlay.IsPaused);
+    private void UpdateTray() => _tray?.Update(_visible, _overlay.IsPaused, UsesAvatar);
 
     private void OpenSettings()
     {
@@ -46,7 +46,7 @@ public partial class App
             return;
         }
 
-        var window = new SettingsWindow(_settingsModel);
+        var window = new SettingsWindow(_settingsModel) { AvatarFiles = _avatarFiles };
         _settingsWindow = window;
         if (_visible)
             window.Owner = _overlay;
@@ -118,14 +118,14 @@ public partial class App
             case SessionSwitchReason.ConsoleDisconnect:
             case SessionSwitchReason.RemoteDisconnect:
             case SessionSwitchReason.SessionLogoff:
-                Run(() => _camera.SetLockedAsync(true));
+                Run(() => UpdateSessionLockAsync(true));
                 break;
             case SessionSwitchReason.SessionUnlock:
-                Run(() => _camera.SetLockedAsync(false));
+                Run(() => UpdateSessionLockAsync(false));
                 break;
             case SessionSwitchReason.ConsoleConnect:
             case SessionSwitchReason.RemoteConnect:
-                Run(() => _camera.SetLockedAsync(!SessionDesktop.IsAvailable()));
+                Run(() => UpdateSessionLockAsync(!SessionDesktop.IsAvailable()));
                 break;
         }
     });
@@ -133,9 +133,9 @@ public partial class App
     private void PowerChanged(object sender, PowerModeChangedEventArgs e) => PostToUi(() =>
     {
         if (e.Mode == PowerModes.Suspend)
-            Run(() => _camera.SetSuspendedAsync(true));
+            Run(() => UpdateSuspendedAsync(true));
         else if (e.Mode == PowerModes.Resume)
-            Run(() => _camera.SetSuspendedAsync(false));
+            Run(() => UpdateSuspendedAsync(false));
     });
 
     private void DisplaysChanged(object? sender, EventArgs e) => PostToUi(() =>

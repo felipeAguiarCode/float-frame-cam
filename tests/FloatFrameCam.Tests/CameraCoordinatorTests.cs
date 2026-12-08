@@ -23,6 +23,31 @@ public sealed class CameraCoordinatorTests
     }
 
     [Fact]
+    public async Task SetEnabledAsync_WhenSwitchingSources_ShouldNeverCaptureInAvatarModeOrOverridePause()
+    {
+        var capture = new Capture();
+        await using var camera = new CameraCoordinator(capture);
+        await camera.InitializeAsync("A", paused: false, enabled: false);
+        Assert.Empty(capture.Started);
+        await camera.SetEnabledAsync(true);
+        var oldFrame = capture.OnFrame!;
+
+        await camera.SetEnabledAsync(false);
+        var stale = new CameraFrame(2, 2);
+        oldFrame(stale);
+        await camera.SelectAsync("B");
+        await camera.RetryAsync();
+        await camera.SetPausedAsync(true);
+        await camera.SetEnabledAsync(true);
+
+        Assert.False(camera.CaptureRequested);
+        Assert.Equal(1, capture.Stops);
+        Assert.Equal(["A"], capture.Started);
+        Assert.Null(await camera.PollAsync());
+        Assert.Throws<ObjectDisposedException>(() => stale.Pixels);
+    }
+
+    [Fact]
     public async Task SetVisibleAsync_WhenManuallyPaused_ShouldNeverStartOnShowOrUnlock()
     {
         var capture = new Capture();

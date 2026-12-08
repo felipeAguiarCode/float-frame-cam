@@ -1,7 +1,9 @@
 #define AppTitle "Float Frame Cam"
-#define AppVersion "0.2.0"
 #ifndef PortableDir
   #error "Compile com scripts/publish.ps1 ou forneça /DPortableDir."
+#endif
+#ifndef AppVersion
+  #error "Compile com scripts/publish.ps1 ou forneça /DAppVersion."
 #endif
 
 [Setup]

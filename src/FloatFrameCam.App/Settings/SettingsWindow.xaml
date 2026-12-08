@@ -8,7 +8,7 @@
         Icon="/Resources/app.ico" Width="520" Height="710" MinWidth="350" MinHeight="330"
         Background="{DynamicResource SettingsCanvas}" Foreground="{StaticResource TextPrimary}"
         UseLayoutRounding="True" SnapsToDevicePixels="True" FontFamily="Segoe UI" FontSize="14"
-        PreviewKeyDown="CaptureShortcut" PreviewMouseDown="ResetSizeOnDoubleClick">
+        PreviewKeyDown="CaptureShortcut" PreviewMouseDown="ResetSliderOnDoubleClick">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0"
                             CornerRadius="0" UseAeroCaptionButtons="False" />
@@ -19,6 +19,14 @@
                 <ResourceDictionary Source="SettingsTheme.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+            <Style x:Key="AvatarTextInput" TargetType="TextBox">
+                <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+                <Setter Property="Background" Value="{StaticResource SettingsControl}" />
+                <Setter Property="BorderBrush" Value="{StaticResource SettingsLine}" />
+                <Setter Property="Padding" Value="8,6" />
+                <Setter Property="MinHeight" Value="35" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
             <DataTemplate x:Key="ShortcutRowView">
                 <Grid Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
@@ -116,10 +124,17 @@
                                     Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
                                     AutomationProperties.AutomationId="OpenCameraPage" />
                             <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="Avatar" Tag="{Binding ElementName=AvatarPage}" Background="#397BC0"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenAvatarPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
                             <Button Content="Formato" Tag="{Binding ElementName=FormatPage}" Background="#277ECA"
                                     Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
                                     AutomationProperties.AutomationId="OpenFormatPage" />
-                            <Border Style="{StaticResource SettingsDivider}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource SettingsCard}" CornerRadius="13" Padding="0,3" Margin="0,0,0,18">
+                        <StackPanel>
                             <Button Content="Efeitos" Tag="{Binding ElementName=EffectsPage}" Background="#7A55BE"
                                     Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
                                     AutomationProperties.AutomationId="OpenEffectsPage" />
@@ -127,6 +142,14 @@
                             <Button Content="3D" Tag="{Binding ElementName=PerspectivePage}" Background="#AD5679"
                                     Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
                                     AutomationProperties.AutomationId="OpenPerspectivePage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="LUTs" Tag="{Binding ElementName=LutPage}" Background="#AE5F32"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenLutPage" />
+                            <Border Style="{StaticResource SettingsDivider}" />
+                            <Button Content="Filtros" Tag="{Binding ElementName=FiltersPage}" Background="#855DC7"
+                                    Click="OpenSection" Style="{StaticResource SettingsNavigationRow}"
+                                    AutomationProperties.AutomationId="OpenFiltersPage" />
                         </StackPanel>
                     </Border>
                     <Border Background="{StaticResource SettingsCard}" CornerRadius="13" Padding="0,3">
@@ -174,6 +197,118 @@
                                 <Button Content="Tentar novamente" Click="RetryCamera" Style="{StaticResource SettingsButton}" Margin="0,0,6,4" />
                                 <Button Content="Permissões" Click="OpenPrivacy" Style="{StaticResource SettingsButton}" Margin="0,0,0,4" />
                             </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <DockPanel Margin="0,6,0,8">
+                        <Button DockPanel.Dock="Right" Content="Redefinir todos" AutomationProperties.AutomationId="ResetCameraAdjustments"
+                                AutomationProperties.Name="Redefinir todos os ajustes de imagem" Click="ResetCameraAdjustments"
+                                IsEnabled="{Binding HasCameraAdjustments}" Style="{StaticResource SettingsButton}" />
+                        <TextBlock Text="Ajustes de imagem" Style="{StaticResource CardHeading}" VerticalAlignment="Center"
+                                   TextWrapping="Wrap" Margin="0,0,8,0" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding CameraAdjustmentGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SettingsCardFrame}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource CardHeading}" />
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,5,0,5">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value, StringFormat={}{0:0}}"
+                                                                       Style="{StaticResource ValueText}" />
+                                                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap"
+                                                                       Foreground="{StaticResource TextSecondary}" />
+                                                        </DockPanel>
+                                                        <Slider Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                                                TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
+                                                                AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                                                                AutomationProperties.HelpText="Duplo clique para redefinir este ajuste"
+                                                                ToolTip="Duplo clique para redefinir" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Avatar" x:Name="AvatarPage" AutomationProperties.AutomationId="AvatarTab"
+                 Tag="M2,2 H14 V13 H2 Z M3,11 L6,7 L9,10 L11,6 L14,10 M5,5 H6">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Avatar" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Fonte do player" Style="{StaticResource CardHeading}" />
+                            <ComboBox Style="{StaticResource SettingsPicker}" ItemsSource="{Binding AvatarModes}"
+                                      SelectedItem="{Binding SelectedAvatarMode}" AutomationProperties.Name="Fonte do player"
+                                      AutomationProperties.AutomationId="AvatarMode" />
+                            <StackPanel Visibility="{Binding IsAvatarCollection, Converter={StaticResource VisibleWhenTrue}}">
+                                <TextBlock Text="Tempo entre imagens" Style="{StaticResource FieldLabel}" Margin="0,12,0,5" />
+                                <ComboBox Style="{StaticResource SettingsPicker}" ItemsSource="{Binding AvatarTimings}"
+                                          SelectedItem="{Binding SelectedAvatarTiming}" AutomationProperties.Name="Tempo entre imagens"
+                                          AutomationProperties.AutomationId="AvatarTiming" />
+                                <StackPanel Visibility="{Binding HasFixedAvatarInterval, Converter={StaticResource VisibleWhenTrue}}" Margin="0,4,0,0">
+                                    <TextBlock Text="Intervalo em segundos" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Text="{Binding AvatarFixedSeconds, UpdateSourceTrigger=Explicit}" Style="{StaticResource AvatarTextInput}" MaxLength="4"
+                                             KeyDown="CommitAvatarInterval" LostKeyboardFocus="CommitAvatarIntervalOnBlur" AutomationProperties.Name="Intervalo em segundos"
+                                             AutomationProperties.AutomationId="AvatarFixedSeconds" />
+                                </StackPanel>
+                                <Grid Visibility="{Binding HasRandomAvatarInterval, Converter={StaticResource VisibleWhenTrue}}" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Mínimo (segundos)" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
+                                        <TextBox Text="{Binding AvatarMinimumSeconds, UpdateSourceTrigger=Explicit}" Style="{StaticResource AvatarTextInput}" MaxLength="4"
+                                                 KeyDown="CommitAvatarInterval" LostKeyboardFocus="CommitAvatarIntervalOnBlur" AutomationProperties.Name="Intervalo mínimo em segundos"
+                                                 AutomationProperties.AutomationId="AvatarMinimumSeconds" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Máximo (segundos)" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
+                                        <TextBox Text="{Binding AvatarMaximumSeconds, UpdateSourceTrigger=Explicit}" Style="{StaticResource AvatarTextInput}" MaxLength="4"
+                                                 KeyDown="CommitAvatarInterval" LostKeyboardFocus="CommitAvatarIntervalOnBlur" AutomationProperties.Name="Intervalo máximo em segundos"
+                                                 AutomationProperties.AutomationId="AvatarMaximumSeconds" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Imagens do avatar" Style="{StaticResource CardHeading}" />
+                            <StackPanel x:Name="AvatarImportActions">
+                                <Button Content="Adicionar do PC" Click="ImportAvatarFiles" Style="{StaticResource SettingsButton}"
+                                        AutomationProperties.AutomationId="AvatarImportFiles" HorizontalAlignment="Left" />
+                                <TextBlock Text="URL direta da imagem" Style="{StaticResource FieldLabel}" Margin="0,10,0,5" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Baixar e adicionar" Click="ImportAvatarUrl"
+                                            AutomationProperties.AutomationId="AvatarImportUrl" Style="{StaticResource SettingsButton}" Margin="6,0,0,0" />
+                                    <TextBox x:Name="AvatarUrl" Style="{StaticResource AvatarTextInput}" MaxLength="4096"
+                                             AutomationProperties.Name="URL direta da imagem" AutomationProperties.AutomationId="AvatarUrl" />
+                                </DockPanel>
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding HasAvatarImages, Converter={StaticResource VisibleWhenTrue}}" Margin="0,4,0,0">
+                                <TextBlock Text="Imagem selecionada" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Style="{StaticResource SettingsPicker}" ItemsSource="{Binding AvatarPhotos}"
+                                          SelectedItem="{Binding SelectedAvatarPhoto}" AutomationProperties.Name="Imagem selecionada"
+                                          AutomationProperties.AutomationId="AvatarPhotos" />
+                                <Button Content="Remover selecionada" Margin="0,8,0,0" Click="RemoveAvatarImage"
+                                        Style="{StaticResource SettingsButton}" HorizontalAlignment="Left"
+                                        AutomationProperties.AutomationId="AvatarRemove" />
+                            </StackPanel>
+                            <TextBlock x:Name="AvatarStatus" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -327,29 +462,39 @@
                         <StackPanel>
                             <TextBlock Text="Borda e neon" Style="{StaticResource CardHeading}" />
                             <CheckBox Content="Ativar borda" AutomationProperties.Name="Ativar borda" IsChecked="{Binding BorderEnabled}" Style="{StaticResource Switch}" />
-                            <TextBlock Text="Cor da borda" Style="{StaticResource FieldLabel}" />
-                            <local:ColorInput AutomationProperties.Name="Cor da borda" Color="{Binding BorderColor, Mode=TwoWay}" IsEnabled="{Binding BorderEnabled}" />
-                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding BorderEnabled}">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding BorderThickness, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
-                                    <TextBlock Text="Espessura da borda" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
-                                </DockPanel>
-                                <Slider AutomationProperties.Name="Espessura da borda" Value="{Binding BorderThickness}" Minimum="1" Maximum="12" />
-                            </StackPanel>
-                            <CheckBox Content="Ativar neon" AutomationProperties.Name="Ativar neon" IsChecked="{Binding NeonEnabled}" Style="{StaticResource Switch}" IsEnabled="{Binding BorderEnabled}" />
-                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding NeonControlsEnabled}">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding NeonOpacity, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
-                                    <TextBlock Text="Intensidade do neon" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
-                                </DockPanel>
-                                <Slider AutomationProperties.Name="Intensidade do neon" Value="{Binding NeonOpacity}" Minimum="0" Maximum="1" />
-                            </StackPanel>
-                            <StackPanel Margin="0,8,0,0" IsEnabled="{Binding NeonControlsEnabled}">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding NeonBlur, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
-                                    <TextBlock Text="Raio do neon" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
-                                </DockPanel>
-                                <Slider AutomationProperties.Name="Raio do neon" Value="{Binding NeonBlur}" Minimum="0" Maximum="48" />
+                            <StackPanel IsEnabled="{Binding BorderEnabled}">
+                                <TextBlock Text="Estilo da borda" Style="{StaticResource FieldLabel}" />
+                                <ComboBox AutomationProperties.Name="Estilo da borda" AutomationProperties.AutomationId="BorderPresetCombo"
+                                          Style="{StaticResource SettingsPicker}" ItemsSource="{Binding BorderPresets}"
+                                          SelectedItem="{Binding SelectedBorderPreset}" />
+                                <CheckBox Content="Animar borda" AutomationProperties.Name="Animar borda"
+                                          AutomationProperties.AutomationId="AnimateBorderPreset" Style="{StaticResource Switch}"
+                                          IsChecked="{Binding AnimateBorderPreset}"
+                                          Visibility="{Binding HasBorderPreset, Converter={StaticResource VisibleWhenTrue}}" />
+                                <StackPanel Margin="0,8,0,0">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding BorderThickness, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                        <TextBlock Text="Espessura da borda" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                    <Slider AutomationProperties.Name="Espessura da borda" Value="{Binding BorderThickness}" Minimum="1" Maximum="12" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding IsCustomBorder, Converter={StaticResource VisibleWhenTrue}}">
+                                    <TextBlock Text="Cor da borda" Style="{StaticResource FieldLabel}" />
+                                    <local:ColorInput AutomationProperties.Name="Cor da borda" Color="{Binding BorderColor, Mode=TwoWay}" />
+                                    <CheckBox Content="Ativar neon" AutomationProperties.Name="Ativar neon" IsChecked="{Binding NeonEnabled}" Style="{StaticResource Switch}" />
+                                    <StackPanel IsEnabled="{Binding NeonEnabled}">
+                                        <DockPanel Margin="0,8,0,0">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding NeonOpacity, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                            <TextBlock Text="Intensidade do neon" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <Slider AutomationProperties.Name="Intensidade do neon" Value="{Binding NeonOpacity}" Minimum="0" Maximum="1" />
+                                        <DockPanel Margin="0,8,0,0">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding NeonBlur, StringFormat={}{0:0.##}}" Style="{StaticResource ValueText}" />
+                                            <TextBlock Text="Raio do neon" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <Slider AutomationProperties.Name="Raio do neon" Value="{Binding NeonBlur}" Minimum="0" Maximum="48" />
+                                    </StackPanel>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -416,6 +561,92 @@
                                     Style="{StaticResource SettingsButton}" Margin="0,10,0,0" />
                         </StackPanel>
                     </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="LUTs" x:Name="LutPage" AutomationProperties.AutomationId="LutTab"
+                 Tag="M2,14 H15 M3,14 C7,14 8,3 14,3 M4,10 H5 M11,8 H12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="LUTs" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Gradação de cor" Style="{StaticResource CardHeading}" />
+                            <ComboBox Style="{StaticResource SettingsPicker}" AutomationProperties.Name="LUT"
+                                      AutomationProperties.AutomationId="LutPicker" ItemsSource="{Binding LutChoices}"
+                                      SelectedValuePath="Value" SelectedValue="{Binding SelectedLut, Mode=TwoWay}" />
+                            <Grid Margin="0,14,0,3" IsEnabled="{Binding HasLut}">
+                                <TextBlock Text="Intensidade" Foreground="{StaticResource TextPrimary}" />
+                                <TextBlock Text="{Binding LutIntensity, StringFormat=P0}" HorizontalAlignment="Right"
+                                           Foreground="{StaticResource SettingsBlue}" />
+                            </Grid>
+                            <Slider Minimum="0" Maximum="1" Value="{Binding LutIntensity}" TickFrequency="0.01"
+                                    IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" IsEnabled="{Binding HasLut}"
+                                    AutomationProperties.Name="Intensidade do LUT" AutomationProperties.AutomationId="LutIntensitySlider" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <TextBlock Text="Biblioteca" Style="{StaticResource CardHeading}" />
+                            <TextBlock Text="Importe um LUT 3D no formato .cube para usá-lo ao vivo e incluí-lo ao exportar seus ajustes."
+                                       Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button Content="Importar .cube…" Click="ImportLut" Style="{StaticResource PrimarySettingsButton}"
+                                        AutomationProperties.AutomationId="ImportLutButton" IsEnabled="{Binding CanImportLut}" Margin="0,0,6,4" />
+                                <Button Content="Remover selecionado" Click="RemoveLut" Style="{StaticResource SettingsButton}"
+                                        AutomationProperties.AutomationId="RemoveLutButton" Margin="0,0,0,4"
+                                        Visibility="{Binding HasImportedLut, Converter={StaticResource VisibleWhenTrue}}" />
+                            </WrapPanel>
+                            <TextBlock x:Name="LutStatus" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       AutomationProperties.AutomationId="LutStatus" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Os LUTs aparecem na janela flutuante. A tela cheia preserva a imagem original."
+                               Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Filtros" x:Name="FiltersPage" AutomationProperties.AutomationId="FiltersTab"
+                 Tag="M2,3 H15 V14 H2 Z M2,11 L6,7 L9,10 L11,8 L15,12 M11,5 H12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Style="{StaticResource SettingsPage}">
+                    <TextBlock Text="Filtros" Style="{StaticResource PageHeading}" />
+                    <Border Style="{StaticResource SettingsCardFrame}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,5" IsEnabled="{Binding HasFilter}">
+                                <TextBlock Text="Intensidade" Style="{StaticResource CardHeading}" Margin="0" />
+                                <TextBlock Text="{Binding FilterIntensity, StringFormat=P0}" HorizontalAlignment="Right"
+                                           Foreground="{StaticResource SettingsBlue}" />
+                            </Grid>
+                            <Slider Minimum="0" Maximum="1" Value="{Binding FilterIntensity}" TickFrequency="0.01"
+                                    IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" IsEnabled="{Binding HasFilter}"
+                                    AutomationProperties.Name="Intensidade do filtro" AutomationProperties.AutomationId="FilterIntensitySlider" />
+                        </StackPanel>
+                    </Border>
+                    <ListBox ItemsSource="{Binding Filters}" SelectedValuePath="Value"
+                             SelectedValue="{Binding SelectedFilter, Mode=TwoWay}" ItemContainerStyle="{StaticResource FilterTile}"
+                             AutomationProperties.Name="Galeria de filtros" AutomationProperties.AutomationId="FilterGallery"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="3" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <Border CornerRadius="5" ClipToBounds="True" Background="#1C2326">
+                                        <Image Source="/Resources/filter-preview.jpg" Effect="{Binding Preview}" Height="77" Stretch="UniformToFill" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextPrimary}" TextAlignment="Center"
+                                               FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,5,0,2" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="Os filtros aparecem na janela flutuante. A tela cheia preserva a imagem original."
+                               Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,0" />
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -531,7 +762,7 @@
                     <Border Style="{StaticResource SettingsCardFrame}">
                         <StackPanel>
                             <TextBlock Text="Arquivo de configurações" Style="{StaticResource CardHeading}" />
-                            <TextBlock Text="Guarde ou compartilhe seus ajustes, cenas e atalhos em um arquivo JSON."
+                            <TextBlock Text="O JSON inclui os 15 ajustes de imagem da câmera, a aparência, a janela, o avatar, as cenas, os atalhos e os LUTs importados. As imagens do avatar ficam na biblioteca local."
                                        Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
                             <WrapPanel x:Name="TransferActions" Margin="0,12,0,0">
                                 <Button Content="Exportar JSON…" Click="ExportSettings" Style="{StaticResource PrimarySettingsButton}"
